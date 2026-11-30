@@ -428,51 +428,6 @@
                     </div>
                 </div>
             </div>
-
-            <!-- Koneksi Google Spreadsheet (Database Permanen Lintas Komputer) -->
-            <div class="no-print bg-white rounded-2xl shadow-sm border border-emerald-200 p-5 sm:p-6 space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-                    <div class="flex items-center gap-2.5">
-                        <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center">
-                            <i data-lucide="database" class="w-4 h-4"></i>
-                        </div>
-                        <div>
-                            <h3 class="text-sm sm:text-base font-bold text-slate-800">Koneksi Google Spreadsheet (Data Permanen Lintas Komputer)</h3>
-                            <p class="text-[11px] text-slate-500">Hubungkan ke Web App Google Apps Script agar data siswa (1.023+ siswa) & nilai tersimpan permanen dan terbuka di komputer mana saja.</p>
-                        </div>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" onclick="testGoogleSheetConnection()"
-                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition cursor-pointer">
-                            <i data-lucide="wifi" class="w-3.5 h-3.5"></i>
-                            <span>Tes Koneksi</span>
-                        </button>
-                        <button type="button" onclick="openAppsScriptGuideModal()"
-                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition cursor-pointer">
-                            <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
-                            <span>Kode Apps Script (Code.gs)</span>
-                        </button>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 lg:grid-cols-4 gap-3 items-end">
-                    <div class="lg:col-span-3">
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">URL Web App Google Apps Script (/exec)</label>
-                        <input type="url" id="cfg-gsheet-url" onchange="updateGsheetUrl(this.value)"
-                            placeholder="https://script.google.com/macros/s/.../exec"
-                            class="w-full px-3.5 py-2 text-xs font-mono rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 bg-slate-50">
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <button type="button" onclick="syncStudentsPermanentNow()"
-                            class="w-full inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition cursor-pointer">
-                            <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
-                            <span>Sinkronkan Sekarang</span>
-                        </button>
-                    </div>
-                </div>
-
-                <div id="cloud-sync-error-box" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-900"></div>
-            </div>
         </section>
 
         <!-- ===================================================================== -->
@@ -542,52 +497,6 @@
                         <i data-lucide="arrow-right" class="w-4 h-4"></i>
                     </button>
                 </div>
-            </div>
-
-            <!-- Panel Data Siswa Permanen (Sinkron Lintas Komputer + Backup Offline) -->
-            <div class="no-print bg-gradient-to-r from-emerald-50 via-teal-50 to-sky-50 rounded-2xl shadow-sm border border-emerald-200 p-4 space-y-2.5">
-                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-                    <div class="space-y-0.5">
-                        <div class="flex flex-wrap items-center gap-2">
-                            <h3 class="text-xs sm:text-sm font-extrabold text-emerald-950">Penyimpanan Permanen Data Siswa (Lintas Komputer)</h3>
-                            <span id="permanent-students-cloud-status" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">
-                                Terhubung ke Cloud
-                            </span>
-                        </div>
-                        <p class="text-[11px] text-slate-600">
-                            Setiap perubahan data siswa otomatis tersimpan permanen ke Cloud (Google Spreadsheet), sehingga saat dibuka di komputer lain data siswa Kelas 7–9 otomatis termuat dan tidak hilang.
-                        </p>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-2 shrink-0">
-                        <button type="button" onclick="syncStudentsPermanentNow()"
-                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-xs transition cursor-pointer">
-                            <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
-                            <span>Simpan Permanen ke Cloud</span>
-                        </button>
-                        <button type="button" onclick="pullStudentsFromCloudNow()"
-                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
-                            <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
-                            <span>Muat dari Cloud</span>
-                        </button>
-                        <button type="button" onclick="openAppsScriptGuideModal()"
-                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shadow-xs transition cursor-pointer">
-                            <i data-lucide="code-2" class="w-3.5 h-3.5"></i>
-                            <span>Pasang Google Sheet</span>
-                        </button>
-                        <button type="button" onclick="exportPermanentStudentsBackup()"
-                            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-semibold transition cursor-pointer">
-                            <i data-lucide="hard-drive-download" class="w-3.5 h-3.5"></i>
-                            <span>Backup (.json)</span>
-                        </button>
-                        <button type="button" onclick="triggerRestoreStudentsBackup()"
-                            class="lockable-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-semibold transition cursor-pointer">
-                            <i data-lucide="hard-drive-upload" class="w-3.5 h-3.5"></i>
-                            <span>Pulihkan (.json)</span>
-                        </button>
-                        <input type="file" id="input-restore-students-json" accept=".json" onchange="handleRestoreStudentsBackup(event)" class="hidden">
-                    </div>
-                </div>
-                <div id="cloud-sync-error-box-p2" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs text-rose-900"></div>
             </div>
 
             <!-- Class Selector Grid (7A-7H, 8A-8J, 9A-9K) -->
@@ -1301,66 +1210,6 @@
         </div>
     </div>
 
-    <!-- Modal: Panduan & Kode Google Apps Script (Code.gs) Anti-Limit 50.000 Karakter -->
-    <div id="modal-apps-script-guide" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-3xl w-full p-5 shadow-xl space-y-4 max-h-[92vh] overflow-y-auto">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center">
-                        <i data-lucide="code-2" class="w-5 h-5"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-base font-extrabold text-slate-900">Koneksi Permanen Google Spreadsheet (Support 1.023+ Siswa)</h3>
-                        <p class="text-xs text-slate-500">Google Sheets membatasi 50.000 karakter/sel. Pasang kode ini agar data siswa disimpan per baris & chunk.</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeAppsScriptGuideModal()" class="text-slate-400 hover:text-slate-700 cursor-pointer">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-
-            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 text-xs text-emerald-950 space-y-1.5">
-                <p class="font-bold">Langkah Mengaktifkan Database Permanen Google Spreadsheet:</p>
-                <ol class="list-decimal list-inside space-y-1">
-                    <li>Buka Editor Apps Script Anda: <a href="https://script.google.com/u/0/home/projects/1kEW1xo5ol81ROGlGPDrMfhZnl-648Iza2Ceeu76nweYZ06PSHWqts-a9/edit" target="_blank" rel="noopener" class="underline font-bold text-emerald-800">Buka Project Apps Script</a> (ID: <code>1kEW1xo5ol81ROGlGPDrMfhZnl-648Iza2Ceeu76nweYZ06PSHWqts-a9</code>).</li>
-                    <li>Hapus kode lama, klik <b>Salin Kode Code.gs</b> di bawah, tempel ke editor, lalu klik <b>Save</b>.</li>
-                    <li>Klik <b>Deploy → Manage deployments</b> (atau <b>New deployment → Web app</b>): Execute as <b>Me</b>, Who has access <b>Anyone</b>.</li>
-                    <li>Salin URL <b>Web app</b> yang berakhiran <b><code>/exec</code></b> (bukan link <code>/edit</code>), tempel ke kotak URL di bawah, lalu klik <b>Simpan URL & Tes Koneksi</b>.</li>
-                </ol>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 items-end">
-                <div class="sm:col-span-2">
-                    <label class="block text-xs font-bold text-slate-700 mb-1">URL Web App Google Apps Script Aktif</label>
-                    <input type="url" id="modal-gsheet-url-input" placeholder="https://script.google.com/macros/s/.../exec"
-                        class="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500">
-                </div>
-                <button type="button" onclick="saveModalGsheetUrlAndTest()"
-                    class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold cursor-pointer">
-                    Simpan URL & Tes Koneksi
-                </button>
-            </div>
-
-            <div class="space-y-1.5">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-800">Kode Google Apps Script (<code>Code.gs</code>)</span>
-                    <button type="button" onclick="copyAppsScriptCode()"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer">
-                        <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                        <span>Salin Kode Code.gs</span>
-                    </button>
-                </div>
-                <textarea id="apps-script-code-box" rows="11" readonly
-                    class="w-full p-3 text-[11px] font-mono rounded-xl border border-slate-300 bg-slate-900 text-emerald-200"></textarea>
-            </div>
-
-            <div class="flex justify-end">
-                <button type="button" onclick="closeAppsScriptGuideModal()"
-                    class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">Tutup</button>
-            </div>
-        </div>
-    </div>
-
     <!-- Toast Notification -->
     <div id="toast-box" class="no-print fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2">
         <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
@@ -1372,160 +1221,8 @@
         // 1. KONSTANTA, LINK GOOGLE SPREADSHEET & DATA AWAL KOSONG MADRASAH
         // =========================================================================
         const STORAGE_KEY = 'mts_maarif_nu_1_wangon_asesmen_clean_v1';
-        const GSHEET_URL_STORAGE_KEY = 'mts_maarif_nu_1_wangon_gsheet_url_v1';
-        // Link Web App Google Spreadsheet tersimpan internal & dapat diperbarui di pengaturan Cloud
+        // Link Web App Google Spreadsheet tersimpan internal & terhubung otomatis di latar belakang
         const DEFAULT_GSHEET_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbzvrck4F6H00smrp3Vm_XpWgetevn9akCFB7kGpSXeRWI3LzKzq8k65i7JV4Ssr7_-E/exec';
-
-        const APPS_SCRIPT_CODE_TEMPLATE = [
-            'const SPREADSHEET_ID = ""; // Opsional: isi ID Google Sheet jika ingin mengarah ke file tertentu',
-            'const SHEET_MASTER_SISWA = "Master_Data_Siswa";',
-            'const SHEET_APP_STORAGE = "AppState_Storage";',
-            'const CHUNK_SIZE = 40000;',
-            '',
-            'function jsonResponse(obj) {',
-            '  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);',
-            '}',
-            'function getTargetSpreadsheet() {',
-            '  if (SPREADSHEET_ID && String(SPREADSHEET_ID).trim() !== "") {',
-            '    return SpreadsheetApp.openById(String(SPREADSHEET_ID).trim());',
-            '  }',
-            '  var active = SpreadsheetApp.getActiveSpreadsheet();',
-            '  if (active) return active;',
-            '  var props = PropertiesService.getScriptProperties();',
-            '  var savedId = props.getProperty("TARGET_SPREADSHEET_ID");',
-            '  if (savedId) { try { return SpreadsheetApp.openById(savedId); } catch (_) {} }',
-            '  var created = SpreadsheetApp.create("Database Asesmen MTs Ma\'arif NU 1 Wangon");',
-            '  props.setProperty("TARGET_SPREADSHEET_ID", created.getId());',
-            '  return created;',
-            '}',
-            'function getOrCreateSheet(ss, name) {',
-            '  var sheet = ss.getSheetByName(name);',
-            '  if (!sheet) sheet = ss.insertSheet(name);',
-            '  return sheet;',
-            '}',
-            'function doGet(e) {',
-            '  try {',
-            '    var action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action) : "PING";',
-            '    var ss = getTargetSpreadsheet();',
-            '    if (action === "PING") {',
-            '      return jsonResponse({ status: "success", message: "Koneksi Google Spreadsheet aktif!", spreadsheetUrl: ss.getUrl(), timestamp: new Date().toISOString() });',
-            '    }',
-            '    if (action === "LOAD_ALL" || action === "LOAD_STUDENTS") {',
-            '      var loadedState = readChunkedAppState(ss);',
-            '      var masterStudents = readMasterStudentsSheet(ss);',
-            '      if (!loadedState && Object.keys(masterStudents).length === 0) {',
-            '        return jsonResponse({ status: "success", appState: null, spreadsheetUrl: ss.getUrl(), message: "Belum ada data tersimpan." });',
-            '      }',
-            '      var finalState = loadedState || { classesData: {} };',
-            '      if (Object.keys(masterStudents).length > 0) {',
-            '        if (!finalState.classesData || typeof finalState.classesData !== "object") finalState.classesData = {};',
-            '        Object.keys(masterStudents).forEach(function (cls) {',
-            '          var masterList = masterStudents[cls];',
-            '          var existingList = Array.isArray(finalState.classesData[cls]) ? finalState.classesData[cls] : [];',
-            '          if (existingList.length === 0) { finalState.classesData[cls] = masterList; } else {',
-            '            var ansByName = {};',
-            '            existingList.forEach(function (st) { ansByName[String(st.nama || "").toLowerCase().trim()] = st.jawaban || []; });',
-            '            finalState.classesData[cls] = masterList.map(function (m) {',
-            '              var key = String(m.nama || "").toLowerCase().trim();',
-            '              return { nama: m.nama, nis: m.nis, jk: m.jk, jawaban: ansByName[key] || m.jawaban || [] };',
-            '            });',
-            '          }',
-            '        });',
-            '      }',
-            '      return jsonResponse({ status: "success", spreadsheetUrl: ss.getUrl(), timestamp: new Date().toISOString(), appState: finalState });',
-            '    }',
-            '    return jsonResponse({ status: "error", message: "Aksi GET tidak dikenal: " + action });',
-            '  } catch (err) { return jsonResponse({ status: "error", message: err.toString() }); }',
-            '}',
-            'function doPost(e) {',
-            '  var lock = LockService.getScriptLock();',
-            '  lock.waitLock(25000);',
-            '  try {',
-            '    var rawBody = (e && e.postData && e.postData.contents) ? e.postData.contents : "{}";',
-            '    var data = JSON.parse(rawBody);',
-            '    var action = data.action || "SAVE_ALL";',
-            '    var ss = getTargetSpreadsheet();',
-            '    if (action === "SAVE_ALL" || action === "SAVE_STUDENTS") {',
-            '      var appState = data.appState || {};',
-            '      if (appState.classesData && typeof appState.classesData === "object") writeMasterStudentsSheet(ss, appState.classesData);',
-            '      writeChunkedAppState(ss, appState, data.timestamp || new Date().toISOString());',
-            '      if (action === "SAVE_ALL" && data.teacherReport && data.teacherReport.teacherSheetName) writeTeacherReportSheet(ss, data.teacherReport);',
-            '      var total = 0; Object.keys(appState.classesData || {}).forEach(function(k){ if (Array.isArray(appState.classesData[k])) total += appState.classesData[k].length; });',
-            '      return jsonResponse({ status: "success", spreadsheetUrl: ss.getUrl(), message: "Data permanen tersimpan (" + total + " siswa)!", timestamp: new Date().toISOString() });',
-            '    }',
-            '    return jsonResponse({ status: "error", message: "Aksi POST tidak dikenal: " + action });',
-            '  } catch (err) { return jsonResponse({ status: "error", message: err.toString() }); }',
-            '  finally { lock.releaseLock(); }',
-            '}',
-            'function writeMasterStudentsSheet(ss, classesData) {',
-            '  var sheet = getOrCreateSheet(ss, SHEET_MASTER_SISWA);',
-            '  var rows = [["Kelas", "No", "Nama Lengkap", "NIS / NISN", "Jenis Kelamin (L/P)"]];',
-            '  Object.keys(classesData).sort().forEach(function (cls) {',
-            '    var list = classesData[cls]; if (!Array.isArray(list)) return;',
-            '    list.forEach(function (st, idx) { rows.push([cls, idx + 1, String(st.nama || ""), String(st.nis || ""), String(st.jk || "L")]); });',
-            '  });',
-            '  sheet.clearContents();',
-            '  if (rows.length > 0) {',
-            '    sheet.getRange(1, 1, rows.length, 5).setValues(rows);',
-            '    sheet.getRange(1, 1, 1, 5).setFontWeight("bold").setBackground("#064e3b").setFontColor("#ffffff");',
-            '    sheet.setFrozenRows(1);',
-            '  }',
-            '}',
-            'function readMasterStudentsSheet(ss) {',
-            '  var sheet = ss.getSheetByName(SHEET_MASTER_SISWA);',
-            '  if (!sheet || sheet.getLastRow() < 2) return {};',
-            '  var values = sheet.getRange(2, 1, sheet.getLastRow() - 1, 5).getValues();',
-            '  var result = {};',
-            '  values.forEach(function (r) {',
-            '    var cls = String(r[0] || "").trim(), nama = String(r[2] || "").trim();',
-            '    if (!cls || !nama) return;',
-            '    if (!result[cls]) result[cls] = [];',
-            '    result[cls].push({ nama: nama, nis: String(r[3] || "").trim(), jk: String(r[4] || "L").trim().toUpperCase() === "P" ? "P" : "L", jawaban: [] });',
-            '  });',
-            '  return result;',
-            '}',
-            'function writeChunkedAppState(ss, appState, timestamp) {',
-            '  var sheet = getOrCreateSheet(ss, SHEET_APP_STORAGE);',
-            '  var jsonStr = JSON.stringify(appState);',
-            '  var totalChunks = Math.max(1, Math.ceil(jsonStr.length / CHUNK_SIZE));',
-            '  var rows = [["Key", "Value", "UpdatedAt"], ["META_CHUNKS", String(totalChunks), timestamp]];',
-            '  for (var i = 0; i < totalChunks; i++) rows.push(["CHUNK_" + i, jsonStr.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE), timestamp]);',
-            '  sheet.clearContents();',
-            '  sheet.getRange(1, 1, rows.length, 3).setValues(rows);',
-            '}',
-            'function readChunkedAppState(ss) {',
-            '  var sheet = ss.getSheetByName(SHEET_APP_STORAGE);',
-            '  if (!sheet || sheet.getLastRow() < 2) return null;',
-            '  var values = sheet.getRange(2, 1, sheet.getLastRow() - 1, 2).getValues();',
-            '  var map = {}; values.forEach(function (r) { map[String(r[0] || "")] = String(r[1] || ""); });',
-            '  if (map["META_CHUNKS"]) {',
-            '    var n = parseInt(map["META_CHUNKS"], 10) || 0, combined = "";',
-            '    for (var i = 0; i < n; i++) combined += (map["CHUNK_" + i] || "");',
-            '    return combined ? JSON.parse(combined) : null;',
-            '  }',
-            '  for (var i = 0; i < values.length; i++) { var v = String(values[i][1] || "").trim(); if (v.charCodeAt(0) === 123) return JSON.parse(v); }',
-            '  return null;',
-            '}',
-            'function writeTeacherReportSheet(ss, report) {',
-            '  var sheetName = String(report.teacherSheetName || "Laporan_Asesmen").replace(/[\\\\\\/\\?\\*\\[\\]:]/g, "-").slice(0, 95);',
-            '  var sheet = getOrCreateSheet(ss, sheetName);',
-            '  var p = report.profil || {};',
-            '  var rows = [',
-            '    [p.madrasah || "MTs Ma\'arif NU 1 Wangon", "", "", "", "", "", "", "", "", "", ""],',
-            '    [p.asesmen || "Laporan Analisis Asesmen", "", "", "", "", "", "", "", "", "", ""],',
-            '    ["Mata Pelajaran", p.mapel || "-", "Kelas", p.kelas || "-", "Semester", p.semester || "-", "Tahun Pelajaran", p.tapel || "-", "", "", ""],',
-            '    ["Guru Mapel", p.guru || "-", "NIP Guru", p.nipGuru || "-", "Komposisi", p.komposisiSoal || "-", "KKTP", p.kktp || 75, "", "", ""],',
-            '    ["", "", "", "", "", "", "", "", "", "", ""],',
-            '    ["No", "Nama Peserta Didik", "NIS", "L/P", "Skor PG", "Skor PGK", "Skor Essay", "Total Skor", "Nilai Akhir", "Status KKTP", "Tindak Lanjut"]',
-            '  ];',
-            '  (report.rekapNilai || []).forEach(function (st, idx) {',
-            '    rows.push([idx + 1, st.nama || "", st.nis || "-", st.jk || "L", st.skorPg || 0, st.skorPgk || 0, st.skorEssay || 0, st.totalSkor || 0, Number(st.nilaiAkhir || 0).toFixed(1), st.tuntas ? "Tuntas" : "Belum Tuntas", st.tuntas ? "Pengayaan" : ("Remedial No: " + ((st.wrongNumbers || []).join(", ") || "-"))]);',
-            '  });',
-            '  sheet.clearContents();',
-            '  sheet.getRange(1, 1, rows.length, 11).setValues(rows);',
-            '  sheet.getRange(6, 1, 1, 11).setFontWeight("bold").setBackground("#064e3b").setFontColor("#ffffff");',
-            '}'
-        ].join('\n');
 
         const OPTIONS_MTS = ['A', 'B', 'C', 'D'];
         const CLASS_GROUPS = [
@@ -1597,138 +1294,14 @@
         // 2. PENYIMPANAN LOCALSTORAGE, SINKRONISASI SPREADSHEET & MODE KUNCI DATA
         // =========================================================================
         function getSavedSpreadsheetUrl() {
-            try {
-                const storedCustom = (localStorage.getItem(GSHEET_URL_STORAGE_KEY) || '').trim();
-                if (storedCustom && storedCustom.startsWith('https://script.google.com/')) {
-                    return storedCustom;
-                }
-            } catch (_) {}
             const url = (appState.gsheetUrl || '').trim();
-            return (url && url.startsWith('https://script.google.com/')) ? url : DEFAULT_GSHEET_WEB_APP_URL;
-        }
-
-        function isValidWebAppExecUrl(url) {
-            return typeof url === 'string' &&
-                url.startsWith('https://script.google.com/') &&
-                url.includes('/macros/s/') &&
-                !url.includes('/home/projects/') &&
-                !url.endsWith('/edit');
-        }
-
-        function updateGsheetUrl(val) {
-            const clean = String(val || '').trim();
-            if (clean && (clean.includes('/home/projects/') || clean.endsWith('/edit'))) {
-                setCloudErrorBanner('URL tersebut adalah link Editor Apps Script (/edit), bukan URL Web App (/exec). Buka editor tersebut → Deploy → Manage deployments / New deployment → salin URL yang berakhiran /exec.');
-                showToast('Gunakan URL Web App berakhiran /exec (bukan link /edit).');
-                const inp1 = document.getElementById('cfg-gsheet-url');
-                const inp2 = document.getElementById('modal-gsheet-url-input');
-                const cur = getSavedSpreadsheetUrl();
-                if (inp1) inp1.value = cur;
-                if (inp2) inp2.value = cur;
-                return;
-            }
-            const finalUrl = clean || DEFAULT_GSHEET_WEB_APP_URL;
-            appState.gsheetUrl = finalUrl;
-            try {
-                if (clean) localStorage.setItem(GSHEET_URL_STORAGE_KEY, clean);
-                else localStorage.removeItem(GSHEET_URL_STORAGE_KEY);
-            } catch (_) {}
-            const inp1 = document.getElementById('cfg-gsheet-url');
-            const inp2 = document.getElementById('modal-gsheet-url-input');
-            if (inp1) inp1.value = finalUrl;
-            if (inp2) inp2.value = finalUrl;
-            setCloudErrorBanner('');
-            autoPersist({ markModified: false, markPendingSync: true });
-            showToast('URL Google Spreadsheet disimpan!');
-        }
-
-        function setCloudErrorBanner(message = '') {
-            ['cloud-sync-error-box', 'cloud-sync-error-box-p2'].forEach(id => {
-                const el = document.getElementById(id);
-                if (!el) return;
-                if (!message) {
-                    el.classList.add('hidden');
-                    el.innerHTML = '';
-                } else {
-                    el.classList.remove('hidden');
-                    el.innerHTML = `<b>Info Sinkronisasi Cloud:</b> ${escapeHtml(message)} — <button type="button" onclick="openAppsScriptGuideModal()" class="underline font-bold cursor-pointer">Klik di sini untuk cek URL & pasang Code.gs</button>`;
-                }
-            });
-        }
-
-        function openAppsScriptGuideModal() {
-            const modal = document.getElementById('modal-apps-script-guide');
-            const codeBox = document.getElementById('apps-script-code-box');
-            const urlInput = document.getElementById('modal-gsheet-url-input');
-            if (codeBox) codeBox.value = APPS_SCRIPT_CODE_TEMPLATE;
-            if (urlInput) urlInput.value = getSavedSpreadsheetUrl();
-            modal?.classList.remove('hidden');
-            if (window.lucide) lucide.createIcons();
-        }
-
-        function closeAppsScriptGuideModal() {
-            document.getElementById('modal-apps-script-guide')?.classList.add('hidden');
-        }
-
-        async function copyAppsScriptCode() {
-            try {
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    await navigator.clipboard.writeText(APPS_SCRIPT_CODE_TEMPLATE);
-                    showToast('Kode Code.gs berhasil disalin! Tempel ke Apps Script Google Spreadsheet.');
-                    return;
-                }
-            } catch (_) {}
-            const codeBox = document.getElementById('apps-script-code-box');
-            if (codeBox) {
-                codeBox.select();
-                document.execCommand('copy');
-                showToast('Kode Code.gs disalin!');
-            }
-        }
-
-        async function saveModalGsheetUrlAndTest() {
-            const urlInput = document.getElementById('modal-gsheet-url-input');
-            if (urlInput) {
-                updateGsheetUrl(urlInput.value);
-            }
-            await testGoogleSheetConnection();
-        }
-
-        async function testGoogleSheetConnection() {
-            const url = getSavedSpreadsheetUrl();
-            if (!isValidWebAppExecUrl(url)) {
-                setCloudErrorBanner('URL harus berupa link Web App (/macros/s/.../exec), bukan link Editor (/edit).');
-                showToast('URL Web App harus berakhiran /exec.');
-                return false;
-            }
-            updateSyncStatusBadge('syncing');
-            try {
-                const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}action=PING&t=${Date.now()}`);
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const text = await res.text();
-                let data = null;
-                try { data = JSON.parse(text); } catch (_) {
-                    throw new Error('Server membalas HTML (kemungkinan belum Deploy "Who has access: Anyone").');
-                }
-                if (data && data.status === 'success') {
-                    setCloudErrorBanner('');
-                    updateSyncStatusBadge('synced');
-                    showToast(data.message || 'Koneksi Google Spreadsheet berhasil!');
-                    return true;
-                }
-                throw new Error((data && data.message) || 'Respon server tidak valid.');
-            } catch (err) {
-                setCloudErrorBanner('Gagal terhubung ke Google Spreadsheet (' + err.message + ')');
-                updateSyncStatusBadge();
-                showToast('Tes koneksi gagal: ' + err.message);
-                return false;
-            }
+            return (url && url.startsWith('https://script.google.com/macros/s/')) ? url : DEFAULT_GSHEET_WEB_APP_URL;
         }
 
         function sanitizeLoadedState(parsed) {
             if (!parsed || typeof parsed !== 'object') return;
             appState = Object.assign({}, createBlankAppState(), parsed);
-            appState.gsheetUrl = getSavedSpreadsheetUrl();
+            appState.gsheetUrl = DEFAULT_GSHEET_WEB_APP_URL;
 
             // Pastikan angka konfigurasi selalu valid
             appState.jmlPg = Number.isFinite(Number(appState.jmlPg)) ? Math.max(0, parseInt(appState.jmlPg, 10)) : 12;
@@ -1807,112 +1380,25 @@
 
         function updateSyncStatusBadge(stateOverride = null) {
             const badge = document.getElementById('badge-sync-status');
-            const stuBadge = document.getElementById('permanent-students-cloud-status');
-
-            let text = 'Tersimpan Lokal';
-            let headerCls = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-800/80 text-teal-100 border border-teal-500/30';
-            let stuText = 'Terhubung ke Cloud';
-            let stuCls = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300';
+            if (!badge) return;
 
             if (stateOverride === 'syncing') {
-                text = 'Menyinkronkan...';
-                headerCls = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-700/90 text-white border border-sky-400/50';
-                stuText = 'Menyinkronkan ke Cloud...';
-                stuCls = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-900 border border-sky-300';
-            } else if (stateOverride === 'synced' || (!appState.pendingSync && (appState.hasSyncedToCloud || hasLocalSavedState))) {
-                text = 'Tersimpan & Tersinkron Cloud';
-                headerCls = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-700/90 text-emerald-100 border border-teal-400/40';
-                stuText = 'Tersinkron Permanen di Cloud';
-                stuCls = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300';
-            } else if (appState.pendingSync) {
-                text = 'Tersimpan Lokal (Menunggu Sinkron)';
-                headerCls = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-600/90 text-white border border-amber-400/50';
-                stuText = 'Tersimpan Lokal (Menunggu Sinkron Cloud)';
-                stuCls = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300';
-            }
-
-            if (badge) {
-                badge.textContent = text;
-                badge.className = headerCls;
-            }
-            if (stuBadge) {
-                stuBadge.textContent = stuText;
-                stuBadge.className = stuCls;
-            }
-        }
-
-        function syncStudentsPermanentNow() {
-            autoPersist({ markModified: true, markPendingSync: true, markStudentsModified: true });
-            showToast('Menyimpan permanen data siswa ke Google Spreadsheet...');
-            syncToGoogleSheet(false);
-        }
-
-        function pullStudentsFromCloudNow() {
-            showToast('Mengambil data siswa terbaru dari Google Spreadsheet...');
-            loadFromGoogleSheet(false, true);
-        }
-
-        function exportPermanentStudentsBackup() {
-            const payload = {
-                type: 'MTS_MAARIF_NU1_WANGON_PERMANENT_STUDENTS',
-                exportedAt: new Date().toISOString(),
-                madrasah: appState.madrasah,
-                tapel: appState.tapel,
-                classesData: appState.classesData
-            };
-            const jsonStr = JSON.stringify(payload, null, 2);
-            const dateTag = new Date().toISOString().slice(0, 10);
-            downloadBlobFile(jsonStr, `Backup_Data_Siswa_MTs_${dateTag}.json`, 'application/json;charset=utf-8;');
-            showToast('Backup data siswa seluruh kelas (.json) berhasil diunduh!');
-        }
-
-        function triggerRestoreStudentsBackup() {
-            if (appState.isLocked) {
-                showToast('Klik tombol "Edit / Buka Kunci" terlebih dahulu sebelum memulihkan backup.');
+                badge.textContent = 'Menyinkronkan...';
+                badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-700/90 text-white border border-sky-400/50';
                 return;
             }
-            const input = document.getElementById('input-restore-students-json');
-            if (input) {
-                input.value = '';
-                input.click();
+            if (stateOverride === 'synced' || (!appState.pendingSync && (appState.hasSyncedToCloud || hasLocalSavedState))) {
+                badge.textContent = 'Tersimpan & Tersinkron';
+                badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-700/90 text-emerald-100 border border-teal-400/40';
+                return;
             }
-        }
-
-        function handleRestoreStudentsBackup(event) {
-            const file = event.target?.files?.[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = function (e) {
-                try {
-                    const parsed = JSON.parse(String(e.target?.result || '{}'));
-                    const incomingClasses = parsed.classesData || parsed.appState?.classesData;
-                    if (!incomingClasses || typeof incomingClasses !== 'object') {
-                        throw new Error('Format file backup data siswa tidak valid.');
-                    }
-
-                    let restoredClassesCount = 0;
-                    let restoredStudentsCount = 0;
-                    Object.keys(incomingClasses).forEach(cls => {
-                        if (Array.isArray(incomingClasses[cls])) {
-                            appState.classesData[cls] = incomingClasses[cls];
-                            if (appState.clearedClasses) delete appState.clearedClasses[cls];
-                            restoredClassesCount++;
-                            restoredStudentsCount += incomingClasses[cls].length;
-                        }
-                    });
-
-                    autoPersist({ markModified: true, markPendingSync: true, markStudentsModified: true });
-                    recalculateAll();
-                    scheduleAutoStudentCloudSync();
-                    showToast(`Berhasil memulihkan ${restoredStudentsCount} siswa (${restoredClassesCount} kelas) & menyinkronkan ke Cloud!`);
-                } catch (err) {
-                    showToast('Gagal memulihkan backup: ' + err.message);
-                } finally {
-                    if (event.target) event.target.value = '';
-                }
-            };
-            reader.readAsText(file, 'utf-8');
+            if (appState.pendingSync) {
+                badge.textContent = 'Tersimpan Lokal (Siap Sinkron)';
+                badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-600/90 text-white border border-amber-400/50';
+                return;
+            }
+            badge.textContent = 'Tersimpan Lokal';
+            badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-800/80 text-teal-100 border border-teal-500/30';
         }
 
         function saveAndLockAll() {
@@ -2305,7 +1791,6 @@
             setVal('cfg-kktp', appState.kktp);
             setVal('cfg-pgk-scoring', appState.pgkScoring);
             setVal('cfg-catatan-tl', appState.catatanTL);
-            setVal('cfg-gsheet-url', getSavedSpreadsheetUrl());
 
             updateModelVisibilityUI();
         }
@@ -4438,7 +3923,6 @@
         async function syncToGoogleSheet(silent = false) {
             const url = getSavedSpreadsheetUrl();
             if (!url || !url.startsWith('https://script.google.com/')) {
-                setCloudErrorBanner('URL Web App Google Spreadsheet belum diisi.');
                 return;
             }
 
@@ -4479,14 +3963,13 @@
                 try {
                     result = JSON.parse(rawText);
                 } catch (_) {
-                    throw new Error('Server membalas bukan JSON (pastikan Apps Script di-deploy: Execute as Me, Who has access: Anyone).');
+                    throw new Error('Server membalas bukan JSON.');
                 }
 
                 if (result && result.status === 'success') {
                     appState.pendingSync = false;
                     appState.hasSyncedToCloud = true;
                     autoPersist({ markModified: false, markPendingSync: false });
-                    setCloudErrorBanner('');
                     updateSyncStatusBadge('synced');
                     if (!silent) {
                         showToast(result.message || `Data permanen tersimpan & terkirim ke sheet "${teacherReport.teacherSheetName}"!`);
@@ -4498,12 +3981,8 @@
                 console.warn('Sinkronisasi Google Spreadsheet:', err.message);
                 appState.pendingSync = true;
                 autoPersist({ markModified: false, markPendingSync: true });
-                const msg = err.message && err.message.toLowerCase().includes('50000')
-                    ? 'Batas 50.000 karakter per sel Google Sheets terlampaui untuk 1.023 siswa. Perbarui Code.gs di Spreadsheet dengan kode baru.'
-                    : err.message;
-                setCloudErrorBanner(msg);
                 if (!silent) {
-                    showToast('Data tersimpan di perangkat, sinkronisasi Cloud gagal: ' + msg);
+                    showToast('Data tersimpan di perangkat, sinkronisasi Cloud tertunda: ' + err.message);
                 }
             }
         }
