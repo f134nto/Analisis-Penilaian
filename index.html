@@ -503,9 +503,63 @@
             <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Pilih Rombongan Belajar (Kelas Aktif: <span class="active-class-label text-emerald-700 font-extrabold">7A</span>)</span>
-                    <span class="active-class-count-info text-xs text-slate-500">20 Siswa Terdaftar</span>
+                    <span class="active-class-count-info text-xs text-slate-500">0 Siswa Terdaftar</span>
                 </div>
                 <div class="class-selector-container space-y-2.5"></div>
+            </div>
+
+            <!-- Rekapitulasi Jumlah Siswa Tiap Kelas & Tiap Tingkatan (Kelas 7-9) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div>
+                        <h3 class="text-sm font-extrabold text-slate-900">Rekap Jumlah Siswa Kelas 7 – 9 (Tiap Kelas & Tiap Tingkatan)</h3>
+                        <p class="text-[11px] text-slate-500">Terhitung otomatis dari semua kelas. Klik nama kelas pada tabel di bawah untuk langsung membuka daftar siswanya.</p>
+                    </div>
+                    <div class="no-print flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="exportRekapKelas79CSV()"
+                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-bold transition cursor-pointer">
+                            <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                            <span>CSV Rekap 7–9</span>
+                        </button>
+                        <button type="button" onclick="exportRekapKelas79Excel()"
+                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[11px] font-bold transition cursor-pointer">
+                            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                            <span>Excel Rekap 7–9</span>
+                        </button>
+                        <button type="button" id="btn-toggle-rekap-79" onclick="toggleRekapKelasPanel()"
+                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold transition cursor-pointer">
+                            <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+                            <span>Sembunyikan Rincian</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4 Kartu Ringkasan Keseluruhan & Per Tingkatan -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    <div class="rounded-xl p-3.5 bg-gradient-to-br from-emerald-900 to-teal-800 text-white shadow-xs">
+                        <p class="text-[11px] font-semibold text-emerald-100">Total Keseluruhan (Kelas 7–9)</p>
+                        <p class="text-xl sm:text-2xl font-extrabold mt-0.5" id="rekap-total-semua">0 Siswa</p>
+                        <p class="text-[11px] text-emerald-200 mt-0.5" id="rekap-detail-semua">L: 0 • P: 0 • 0/29 Rombel Terisi</p>
+                    </div>
+                    <div class="rounded-xl p-3.5 bg-sky-50 border border-sky-200">
+                        <p class="text-[11px] font-bold text-sky-900">Tingkat Kelas 7 (7A–7H)</p>
+                        <p class="text-xl sm:text-2xl font-extrabold text-sky-800 mt-0.5" id="rekap-total-k7">0 Siswa</p>
+                        <p class="text-[11px] text-sky-700 mt-0.5" id="rekap-detail-k7">L: 0 • P: 0 • 0/8 Rombel Terisi</p>
+                    </div>
+                    <div class="rounded-xl p-3.5 bg-amber-50 border border-amber-200">
+                        <p class="text-[11px] font-bold text-amber-900">Tingkat Kelas 8 (8A–8J)</p>
+                        <p class="text-xl sm:text-2xl font-extrabold text-amber-800 mt-0.5" id="rekap-total-k8">0 Siswa</p>
+                        <p class="text-[11px] text-amber-700 mt-0.5" id="rekap-detail-k8">L: 0 • P: 0 • 0/10 Rombel Terisi</p>
+                    </div>
+                    <div class="rounded-xl p-3.5 bg-purple-50 border border-purple-200">
+                        <p class="text-[11px] font-bold text-purple-900">Tingkat Kelas 9 (9A–9K)</p>
+                        <p class="text-xl sm:text-2xl font-extrabold text-purple-800 mt-0.5" id="rekap-total-k9">0 Siswa</p>
+                        <p class="text-[11px] text-purple-700 mt-0.5" id="rekap-detail-k9">L: 0 • P: 0 • 0/11 Rombel Terisi</p>
+                    </div>
+                </div>
+
+                <!-- Rincian Jumlah Tiap Kelas per Tingkatan (3 Kolom: Kelas 7, 8, 9) -->
+                <div id="rekap-kelas-79-grid" class="grid grid-cols-1 lg:grid-cols-3 gap-3"></div>
             </div>
 
             <!-- Tabel Khusus Biodata Siswa Tiap Kelas -->
@@ -1439,13 +1493,211 @@
             recalculateAll();
         }
 
+        function computeClassLevelStats() {
+            let grandTotal = 0;
+            let grandL = 0;
+            let grandP = 0;
+            let grandFilled = 0;
+            let grandRombel = 0;
+
+            const levels = CLASS_GROUPS.map((group, gIdx) => {
+                let levelTotal = 0;
+                let levelL = 0;
+                let levelP = 0;
+                let levelFilled = 0;
+
+                const classRows = group.classes.map(cls => {
+                    const list = Array.isArray(appState.classesData[cls]) ? appState.classesData[cls] : [];
+                    let cL = 0;
+                    let cP = 0;
+                    list.forEach(st => {
+                        if ((st.jk || 'L').toUpperCase() === 'P') cP++;
+                        else cL++;
+                    });
+                    const cTotal = list.length;
+                    levelTotal += cTotal;
+                    levelL += cL;
+                    levelP += cP;
+                    if (cTotal > 0) levelFilled++;
+                    return { cls, total: cTotal, L: cL, P: cP };
+                });
+
+                grandTotal += levelTotal;
+                grandL += levelL;
+                grandP += levelP;
+                grandFilled += levelFilled;
+                grandRombel += group.classes.length;
+
+                return {
+                    key: `k${gIdx + 7}`,
+                    level: group.level,
+                    rombelCount: group.classes.length,
+                    filledCount: levelFilled,
+                    total: levelTotal,
+                    L: levelL,
+                    P: levelP,
+                    classes: classRows
+                };
+            });
+
+            return {
+                levels,
+                grand: {
+                    total: grandTotal,
+                    L: grandL,
+                    P: grandP,
+                    filledCount: grandFilled,
+                    rombelCount: grandRombel
+                }
+            };
+        }
+
+        function renderClassLevelSummary() {
+            const stats = computeClassLevelStats();
+            const setText = (id, txt) => {
+                const el = document.getElementById(id);
+                if (el) el.textContent = txt;
+            };
+
+            setText('rekap-total-semua', `${stats.grand.total} Siswa`);
+            setText('rekap-detail-semua', `L: ${stats.grand.L} • P: ${stats.grand.P} • ${stats.grand.filledCount}/${stats.grand.rombelCount} Rombel Terisi`);
+
+            stats.levels.forEach(lv => {
+                setText(`rekap-total-${lv.key}`, `${lv.total} Siswa`);
+                setText(`rekap-detail-${lv.key}`, `L: ${lv.L} • P: ${lv.P} • ${lv.filledCount}/${lv.rombelCount} Rombel Terisi`);
+            });
+
+            const grid = document.getElementById('rekap-kelas-79-grid');
+            if (!grid) return;
+
+            const themeMap = {
+                k7: { header: 'bg-sky-800 text-white', foot: 'bg-sky-50 text-sky-950 border-sky-200', border: 'border-sky-200' },
+                k8: { header: 'bg-amber-700 text-white', foot: 'bg-amber-50 text-amber-950 border-amber-200', border: 'border-amber-200' },
+                k9: { header: 'bg-purple-800 text-white', foot: 'bg-purple-50 text-purple-950 border-purple-200', border: 'border-purple-200' }
+            };
+
+            grid.innerHTML = stats.levels.map(lv => {
+                const th = themeMap[lv.key] || themeMap.k7;
+                const rowsHtml = lv.classes.map(c => {
+                    const isActive = appState.activeClass === c.cls;
+                    const rowBg = isActive
+                        ? 'bg-emerald-100/90 font-bold text-emerald-950'
+                        : (c.total > 0 ? 'bg-white hover:bg-slate-50 text-slate-800' : 'bg-slate-50/50 hover:bg-slate-100 text-slate-400');
+                    const activeTag = isActive
+                        ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-700 text-white text-[9px] font-bold">Aktif</span>'
+                        : '';
+                    return `
+                        <tr onclick="selectClass('${c.cls}')" class="cursor-pointer transition border-b border-slate-100 ${rowBg}">
+                            <td class="py-1.5 px-2.5 font-bold text-left">${c.cls}${activeTag}</td>
+                            <td class="py-1.5 px-2 text-center font-mono">${c.L}</td>
+                            <td class="py-1.5 px-2 text-center font-mono">${c.P}</td>
+                            <td class="py-1.5 px-2.5 text-center font-extrabold ${c.total > 0 ? 'text-emerald-800' : ''}">${c.total}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="rounded-xl border ${th.border} overflow-hidden shadow-xs flex flex-col">
+                        <div class="${th.header} px-3 py-2 flex items-center justify-between text-xs font-extrabold">
+                            <span>${lv.level} (${lv.rombelCount} Rombel)</span>
+                            <span>${lv.total} Siswa</span>
+                        </div>
+                        <table class="w-full text-[11px] border-collapse">
+                            <thead class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                                <tr>
+                                    <th class="py-1.5 px-2.5 text-left">Kelas</th>
+                                    <th class="py-1.5 px-2 text-center">L</th>
+                                    <th class="py-1.5 px-2 text-center">P</th>
+                                    <th class="py-1.5 px-2.5 text-center">Jumlah</th>
+                                </tr>
+                            </thead>
+                            <tbody>${rowsHtml}</tbody>
+                            <tfoot>
+                                <tr class="${th.foot} border-t-2 font-extrabold">
+                                    <td class="py-1.5 px-2.5 text-left">Total ${lv.level}</td>
+                                    <td class="py-1.5 px-2 text-center font-mono">${lv.L}</td>
+                                    <td class="py-1.5 px-2 text-center font-mono">${lv.P}</td>
+                                    <td class="py-1.5 px-2.5 text-center">${lv.total}</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleRekapKelasPanel() {
+            const grid = document.getElementById('rekap-kelas-79-grid');
+            const btn = document.getElementById('btn-toggle-rekap-79');
+            if (!grid || !btn) return;
+            const isHidden = grid.classList.toggle('hidden');
+            btn.innerHTML = isHidden
+                ? '<i data-lucide="chevron-down" class="w-3.5 h-3.5"></i><span>Tampilkan Rincian</span>'
+                : '<i data-lucide="chevron-up" class="w-3.5 h-3.5"></i><span>Sembunyikan Rincian</span>';
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function buildRekapKelas79Data() {
+            const stats = computeClassLevelStats();
+            const headers = ['Tingkatan', 'Kelas', 'Laki-laki (L)', 'Perempuan (P)', 'Jumlah Siswa'];
+            const rows = [];
+
+            stats.levels.forEach(lv => {
+                lv.classes.forEach(c => {
+                    rows.push([lv.level, c.cls, c.L, c.P, c.total]);
+                });
+                rows.push([`Subtotal ${lv.level}`, `${lv.rombelCount} Rombel`, lv.L, lv.P, lv.total]);
+            });
+            rows.push(['TOTAL KESELURUHAN (7-9)', `${stats.grand.rombelCount} Rombel`, stats.grand.L, stats.grand.P, stats.grand.total]);
+
+            return {
+                title: 'Rekap_Jumlah_Siswa_Kelas_7_8_9',
+                headers,
+                rows
+            };
+        }
+
+        function exportRekapKelas79CSV() {
+            const data = buildRekapKelas79Data();
+            const escapeCsv = val => `"${String(val ?? '').replace(/"/g, '""')}"`;
+            const lines = [
+                data.headers.map(escapeCsv).join(','),
+                ...data.rows.map(r => r.map(escapeCsv).join(','))
+            ];
+            downloadBlobFile('\uFEFF' + lines.join('\r\n'), `${data.title}.csv`, 'text/csv;charset=utf-8;');
+            showToast(`File ${data.title}.csv berhasil diunduh!`);
+        }
+
+        function exportRekapKelas79Excel() {
+            const data = buildRekapKelas79Data();
+            if (window.XLSX) {
+                const metaRows = [
+                    [`${appState.madrasah || "MTs Ma'arif NU 1 Wangon"} — Rekap Jumlah Siswa Kelas 7, 8, dan 9`],
+                    [`Tahun Pelajaran: ${appState.tapel} | Semester: ${appState.semester}`],
+                    [],
+                    data.headers,
+                    ...data.rows
+                ];
+                const ws = XLSX.utils.aoa_to_sheet(metaRows);
+                ws['!cols'] = [{ wch: 24 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }];
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Kelas_7_9');
+                XLSX.writeFile(wb, `${data.title}.xlsx`);
+                showToast(`File ${data.title}.xlsx berhasil diunduh!`);
+                return;
+            }
+            exportRekapKelas79CSV();
+        }
+
         function renderClassSelector() {
             const containers = document.querySelectorAll('.class-selector-container');
             containers.forEach(container => {
                 container.innerHTML = CLASS_GROUPS.map(group => {
+                    let levelSum = 0;
                     const buttons = group.classes.map(cls => {
                         const isActive = appState.activeClass === cls;
                         const count = (appState.classesData[cls] || []).length;
+                        levelSum += count;
                         const btnClass = isActive
                             ? 'bg-emerald-800 text-white border-emerald-800 font-extrabold shadow-xs'
                             : 'bg-slate-50 hover:bg-emerald-50 text-slate-700 border-slate-200 font-semibold';
@@ -1457,7 +1709,7 @@
 
                     return `
                         <div class="flex flex-wrap items-center gap-1.5">
-                            <span class="w-16 text-[11px] font-bold text-slate-500">${group.level}:</span>
+                            <span class="w-24 text-[11px] font-bold text-slate-600">${group.level} <span class="text-emerald-700">(${levelSum})</span>:</span>
                             <div class="flex flex-wrap gap-1.5">${buttons}</div>
                         </div>
                     `;
@@ -1471,6 +1723,8 @@
             document.querySelectorAll('.active-class-count-info').forEach(el => {
                 el.textContent = activeStudents.length + ' Siswa Terdaftar';
             });
+
+            renderClassLevelSummary();
         }
 
         // =========================================================================
