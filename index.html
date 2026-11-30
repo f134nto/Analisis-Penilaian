@@ -499,6 +499,44 @@
                 </div>
             </div>
 
+            <!-- Panel Data Siswa Permanen (Sinkron Lintas Komputer + Backup Offline) -->
+            <div class="no-print bg-gradient-to-r from-emerald-50 via-teal-50 to-sky-50 rounded-2xl shadow-sm border border-emerald-200 p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div class="space-y-0.5">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="text-xs sm:text-sm font-extrabold text-emerald-950">Penyimpanan Permanen Data Siswa (Lintas Komputer)</h3>
+                        <span id="permanent-students-cloud-status" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300">
+                            Terhubung ke Cloud
+                        </span>
+                    </div>
+                    <p class="text-[11px] text-slate-600">
+                        Setiap perubahan data siswa otomatis tersimpan permanen ke Cloud (Google Spreadsheet), sehingga saat dibuka di komputer lain data siswa Kelas 7–9 otomatis termuat dan tidak hilang.
+                    </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button type="button" onclick="syncStudentsPermanentNow()"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-xs transition cursor-pointer">
+                        <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
+                        <span>Simpan Permanen ke Cloud</span>
+                    </button>
+                    <button type="button" onclick="pullStudentsFromCloudNow()"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold shadow-xs transition cursor-pointer">
+                        <i data-lucide="cloud-download" class="w-3.5 h-3.5"></i>
+                        <span>Muat dari Cloud</span>
+                    </button>
+                    <button type="button" onclick="exportPermanentStudentsBackup()"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-semibold transition cursor-pointer">
+                        <i data-lucide="hard-drive-download" class="w-3.5 h-3.5"></i>
+                        <span>Backup (.json)</span>
+                    </button>
+                    <button type="button" onclick="triggerRestoreStudentsBackup()"
+                        class="lockable-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 text-xs font-semibold transition cursor-pointer">
+                        <i data-lucide="hard-drive-upload" class="w-3.5 h-3.5"></i>
+                        <span>Pulihkan (.json)</span>
+                    </button>
+                    <input type="file" id="input-restore-students-json" accept=".json" onchange="handleRestoreStudentsBackup(event)" class="hidden">
+                </div>
+            </div>
+
             <!-- Class Selector Grid (7A-7H, 8A-8J, 9A-9K) -->
             <div class="no-print bg-white rounded-2xl shadow-sm border border-slate-200 p-4 space-y-3">
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -1062,10 +1100,14 @@
                     <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
                 </div>
                 <div>
-                    <h3 class="text-base font-extrabold text-slate-900">Reset Seluruh Aplikasi ke Data Kosong?</h3>
-                    <p class="text-xs text-slate-600 mt-0.5">Identitas guru/mapel, kunci jawaban, serta data siswa dan jawaban di semua kelas akan dikosongkan.</p>
+                    <h3 class="text-base font-extrabold text-slate-900">Reset Data Penilaian Aplikasi?</h3>
+                    <p class="text-xs text-slate-600 mt-0.5">Identitas guru/mapel, kunci jawaban, serta lembar jawaban akan dikosongkan untuk penilaian baru.</p>
                 </div>
             </div>
+            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 cursor-pointer">
+                <input type="checkbox" id="chk-reset-keep-students" checked class="mt-0.5 rounded border-emerald-400 text-emerald-700 focus:ring-emerald-500">
+                <span><b>Pertahankan Data Siswa Permanen</b> (centang agar daftar nama, NIS, dan L/P di Kelas 7–9 tetap aman dan tidak ikut terhapus)</span>
+            </label>
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" onclick="closeConfirmResetAllModal()"
                     class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">Batal</button>
@@ -1265,8 +1307,11 @@
                 activeClass: '7A',
                 isLocked: false,
                 lastModified: 0,
+                studentsLastModified: 0,
                 pendingSync: false,
                 hasSyncedToCloud: false,
+                permanentStudentSchema: 2,
+                clearedClasses: {},
                 catatanTL: '',
                 kunci: [...DEFAULT_KUNCI_20],
                 tipeSoal: [...DEFAULT_TIPE_20],
@@ -1275,6 +1320,7 @@
         }
 
         let appState = createBlankAppState();
+        let autoStudentSyncTimer = null;
 
         let analysisResults = {
             students: [],
@@ -1306,8 +1352,13 @@
             appState.kktp = Number.isFinite(Number(appState.kktp)) ? Math.min(100, Math.max(0, Number(appState.kktp))) : 75;
             appState.isLocked = !!appState.isLocked;
             appState.lastModified = Number.isFinite(Number(appState.lastModified)) ? Number(appState.lastModified) : 0;
+            appState.studentsLastModified = Number.isFinite(Number(appState.studentsLastModified)) ? Number(appState.studentsLastModified) : 0;
             appState.pendingSync = !!appState.pendingSync;
             appState.hasSyncedToCloud = !!appState.hasSyncedToCloud;
+            appState.permanentStudentSchema = Number(appState.permanentStudentSchema || 2);
+            if (!appState.clearedClasses || typeof appState.clearedClasses !== 'object') {
+                appState.clearedClasses = {};
+            }
 
             if (!Array.isArray(appState.kunci)) appState.kunci = [...DEFAULT_KUNCI_20];
             if (!Array.isArray(appState.tipeSoal)) appState.tipeSoal = [...DEFAULT_TIPE_20];
@@ -1336,11 +1387,16 @@
         }
 
         function autoPersist(options = {}) {
-            const { markModified = true, markPendingSync = true } = options;
+            const { markModified = true, markPendingSync = true, markStudentsModified = false } = options;
             try {
+                const now = Date.now();
                 appState.gsheetUrl = getSavedSpreadsheetUrl();
+                appState.permanentStudentSchema = 2;
                 if (markModified) {
-                    appState.lastModified = Date.now();
+                    appState.lastModified = now;
+                }
+                if (markStudentsModified) {
+                    appState.studentsLastModified = now;
                 }
                 if (markPendingSync) {
                     appState.pendingSync = true;
@@ -1353,27 +1409,121 @@
             }
         }
 
+        function scheduleAutoStudentCloudSync() {
+            clearTimeout(autoStudentSyncTimer);
+            autoStudentSyncTimer = setTimeout(() => {
+                syncToGoogleSheet(true);
+            }, 1200);
+        }
+
         function updateSyncStatusBadge(stateOverride = null) {
             const badge = document.getElementById('badge-sync-status');
-            if (!badge) return;
+            const stuBadge = document.getElementById('permanent-students-cloud-status');
+
+            let text = 'Tersimpan Lokal';
+            let headerCls = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-800/80 text-teal-100 border border-teal-500/30';
+            let stuText = 'Terhubung ke Cloud';
+            let stuCls = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300';
 
             if (stateOverride === 'syncing') {
-                badge.textContent = 'Menyinkronkan...';
-                badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-700/90 text-white border border-sky-400/50';
+                text = 'Menyinkronkan...';
+                headerCls = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-sky-700/90 text-white border border-sky-400/50';
+                stuText = 'Menyinkronkan ke Cloud...';
+                stuCls = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-sky-100 text-sky-900 border border-sky-300';
+            } else if (stateOverride === 'synced' || (!appState.pendingSync && (appState.hasSyncedToCloud || hasLocalSavedState))) {
+                text = 'Tersimpan & Tersinkron Cloud';
+                headerCls = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-700/90 text-emerald-100 border border-teal-400/40';
+                stuText = 'Tersinkron Permanen di Cloud';
+                stuCls = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900 border border-emerald-300';
+            } else if (appState.pendingSync) {
+                text = 'Tersimpan Lokal (Menunggu Sinkron)';
+                headerCls = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-600/90 text-white border border-amber-400/50';
+                stuText = 'Tersimpan Lokal (Menunggu Sinkron Cloud)';
+                stuCls = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300';
+            }
+
+            if (badge) {
+                badge.textContent = text;
+                badge.className = headerCls;
+            }
+            if (stuBadge) {
+                stuBadge.textContent = stuText;
+                stuBadge.className = stuCls;
+            }
+        }
+
+        function syncStudentsPermanentNow() {
+            autoPersist({ markModified: true, markPendingSync: true, markStudentsModified: true });
+            showToast('Menyimpan permanen data siswa ke Google Spreadsheet...');
+            syncToGoogleSheet(false);
+        }
+
+        function pullStudentsFromCloudNow() {
+            showToast('Mengambil data siswa terbaru dari Google Spreadsheet...');
+            loadFromGoogleSheet(false, true);
+        }
+
+        function exportPermanentStudentsBackup() {
+            const payload = {
+                type: 'MTS_MAARIF_NU1_WANGON_PERMANENT_STUDENTS',
+                exportedAt: new Date().toISOString(),
+                madrasah: appState.madrasah,
+                tapel: appState.tapel,
+                classesData: appState.classesData
+            };
+            const jsonStr = JSON.stringify(payload, null, 2);
+            const dateTag = new Date().toISOString().slice(0, 10);
+            downloadBlobFile(jsonStr, `Backup_Data_Siswa_MTs_${dateTag}.json`, 'application/json;charset=utf-8;');
+            showToast('Backup data siswa seluruh kelas (.json) berhasil diunduh!');
+        }
+
+        function triggerRestoreStudentsBackup() {
+            if (appState.isLocked) {
+                showToast('Klik tombol "Edit / Buka Kunci" terlebih dahulu sebelum memulihkan backup.');
                 return;
             }
-            if (stateOverride === 'synced' || (!appState.pendingSync && hasLocalSavedState)) {
-                badge.textContent = 'Tersimpan & Tersinkron';
-                badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-700/90 text-emerald-100 border border-teal-400/40';
-                return;
+            const input = document.getElementById('input-restore-students-json');
+            if (input) {
+                input.value = '';
+                input.click();
             }
-            if (appState.pendingSync) {
-                badge.textContent = 'Tersimpan Lokal (Siap Sinkron)';
-                badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-600/90 text-white border border-amber-400/50';
-                return;
-            }
-            badge.textContent = 'Tersimpan Lokal';
-            badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-800/80 text-teal-100 border border-teal-500/30';
+        }
+
+        function handleRestoreStudentsBackup(event) {
+            const file = event.target?.files?.[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const parsed = JSON.parse(String(e.target?.result || '{}'));
+                    const incomingClasses = parsed.classesData || parsed.appState?.classesData;
+                    if (!incomingClasses || typeof incomingClasses !== 'object') {
+                        throw new Error('Format file backup data siswa tidak valid.');
+                    }
+
+                    let restoredClassesCount = 0;
+                    let restoredStudentsCount = 0;
+                    Object.keys(incomingClasses).forEach(cls => {
+                        if (Array.isArray(incomingClasses[cls])) {
+                            appState.classesData[cls] = incomingClasses[cls];
+                            if (appState.clearedClasses) delete appState.clearedClasses[cls];
+                            restoredClassesCount++;
+                            restoredStudentsCount += incomingClasses[cls].length;
+                        }
+                    });
+
+                    autoPersist({ markModified: true, markPendingSync: true, markStudentsModified: true });
+                    recalculateAll();
+                    scheduleAutoStudentCloudSync();
+                    showToast(`Berhasil memulihkan ${restoredStudentsCount} siswa (${restoredClassesCount} kelas) & menyinkronkan ke Cloud!`);
+                } catch (err) {
+                    showToast('Gagal memulihkan backup: ' + err.message);
+                } finally {
+                    if (event.target) event.target.value = '';
+                }
+            };
+            reader.readAsText(file, 'utf-8');
         }
 
         function saveAndLockAll() {
@@ -1948,7 +2098,39 @@
         }
 
         function executeResetAllAppData() {
+            const keepStudents = document.getElementById('chk-reset-keep-students')?.checked ?? true;
+            const prevClassesData = JSON.parse(JSON.stringify(appState.classesData || {}));
+            const prevCleared = Object.assign({}, appState.clearedClasses || {});
+            const prevStudentsLastModified = appState.studentsLastModified || 0;
+            const prevHasSynced = appState.hasSyncedToCloud;
+
             appState = createBlankAppState();
+
+            if (keepStudents) {
+                const total = appState.jumlahSoal || 20;
+                Object.keys(prevClassesData).forEach(cls => {
+                    if (Array.isArray(prevClassesData[cls])) {
+                        prevClassesData[cls] = prevClassesData[cls].map(st => ({
+                            nama: st.nama,
+                            nis: st.nis || '',
+                            jk: st.jk || 'L',
+                            jawaban: Array.from({ length: total }, (_, q) => appState.tipeSoal[q] === 'ESSAY' ? '0' : '')
+                        }));
+                    }
+                });
+                appState.classesData = prevClassesData;
+                appState.clearedClasses = prevCleared;
+                appState.studentsLastModified = prevStudentsLastModified;
+                appState.hasSyncedToCloud = prevHasSynced;
+                autoPersist({ markModified: true, markPendingSync: true, markStudentsModified: false });
+                scheduleAutoStudentCloudSync();
+                closeConfirmResetAllModal();
+                syncConfigInputs();
+                recalculateAll();
+                showToast('Profil & lembar jawaban di-reset. Data Siswa Permanen Kelas 7–9 tetap aman!');
+                return;
+            }
+
             hasLocalSavedState = false;
             try {
                 localStorage.removeItem(STORAGE_KEY);
@@ -1958,7 +2140,7 @@
             closeConfirmResetAllModal();
             syncConfigInputs();
             recalculateAll();
-            showToast('Aplikasi berhasil di-reset menjadi data kosong. Silakan isi data baru.');
+            showToast('Seluruh data aplikasi di perangkat ini telah di-reset kosong.');
         }
 
         // =========================================================================
@@ -2033,7 +2215,9 @@
             if (!students[idx]) return;
             const cleanValue = field === 'nama' ? (value.trim() || `Peserta Didik ${idx + 1}`) : value.trim();
             students[idx][field] = cleanValue;
-            autoPersist();
+            if (appState.clearedClasses) delete appState.clearedClasses[appState.activeClass];
+            autoPersist({ markModified: true, markPendingSync: true, markStudentsModified: true });
+            scheduleAutoStudentCloudSync();
             // Perbarui halaman lain tanpa menghancurkan fokus input Halaman 2
             let countL = 0, countP = 0;
             students.forEach(st => { if ((st.jk || 'L').toUpperCase() === 'P') countP++; else countL++; });
@@ -2054,7 +2238,9 @@
                 jk: nextNo % 2 === 1 ? 'L' : 'P',
                 jawaban: emptyAns
             });
-            autoPersist();
+            if (appState.clearedClasses) delete appState.clearedClasses[appState.activeClass];
+            autoPersist({ markModified: true, markPendingSync: true, markStudentsModified: true });
+            scheduleAutoStudentCloudSync();
             recalculateAll();
             showToast(`Siswa baru ditambahkan ke kelas ${appState.activeClass}`);
         }
@@ -2063,7 +2249,12 @@
             if (appState.isLocked) return;
             const students = getActiveStudents();
             students.splice(idx, 1);
-            autoPersist();
+            if (students.length === 0) {
+                if (!appState.clearedClasses) appState.clearedClasses = {};
+                appState.clearedClasses[appState.activeClass] = Date.now();
+            }
+            autoPersist({ markModified: true, markPendingSync: true, markStudentsModified: true });
+            scheduleAutoStudentCloudSync();
             recalculateAll();
             showToast('Data siswa berhasil dihapus.');
         }
@@ -2142,7 +2333,9 @@
             });
 
             appState.classesData[appState.activeClass] = updated;
-            autoPersist();
+            if (appState.clearedClasses) delete appState.clearedClasses[appState.activeClass];
+            autoPersist({ markModified: true, markPendingSync: true, markStudentsModified: true });
+            scheduleAutoStudentCloudSync();
             closeBulkNamesModal();
             recalculateAll();
             showToast(`Berhasil menyimpan ${updated.length} siswa untuk kelas ${appState.activeClass}!`);
@@ -2357,7 +2550,9 @@
                 appState.classesData[appState.activeClass] = mergedList;
             }
 
-            autoPersist();
+            if (appState.clearedClasses) delete appState.clearedClasses[appState.activeClass];
+            autoPersist({ markModified: true, markPendingSync: true, markStudentsModified: true });
+            scheduleAutoStudentCloudSync();
             closeImportSiswaModal();
             recalculateAll();
 
@@ -2425,7 +2620,10 @@
 
         function executeClearClassData() {
             appState.classesData[appState.activeClass] = [];
-            autoPersist();
+            if (!appState.clearedClasses) appState.clearedClasses = {};
+            appState.clearedClasses[appState.activeClass] = Date.now();
+            autoPersist({ markModified: true, markPendingSync: true, markStudentsModified: true });
+            scheduleAutoStudentCloudSync();
             closeConfirmClearModal();
             recalculateAll();
             showToast(`Seluruh data kelas ${appState.activeClass} telah dihapus.`);
@@ -2893,7 +3091,13 @@
                 return;
             }
 
-            autoPersist();
+            if (createdCount > 0 && appState.clearedClasses) {
+                delete appState.clearedClasses[appState.activeClass];
+            }
+            autoPersist({ markModified: true, markPendingSync: true, markStudentsModified: createdCount > 0 });
+            if (createdCount > 0) {
+                scheduleAutoStudentCloudSync();
+            }
             closeImportJawabanModal();
             recalculateAll();
             showToast(`Impor berhasil! ${updatedCount} siswa diperbarui${createdCount > 0 ? `, ${createdCount} siswa baru ditambahkan` : ''}.`);
@@ -3780,6 +3984,44 @@
             };
         }
 
+        function isLegacyDummyCloudTemplate(cloudState) {
+            if (!cloudState || Number(cloudState.permanentStudentSchema || 0) >= 2) {
+                return false;
+            }
+            const cd = cloudState.classesData;
+            if (!cd || typeof cd !== 'object') return false;
+            const keys = Object.keys(cd).filter(k => Array.isArray(cd[k]) && cd[k].length > 0);
+            if (keys.length === 1 && keys[0] === '7A' && cd['7A'].length === 20) {
+                const first = cd['7A'][0];
+                if (first && first.nama === 'Ahmad Zaki Mubarak' && first.nis === '267001') {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function mergeClassesDataSafely(localClasses, cloudClasses, clearedMap = {}) {
+            const merged = {};
+            const allKeys = new Set([
+                ...Object.keys(cloudClasses || {}),
+                ...Object.keys(localClasses || {})
+            ]);
+
+            allKeys.forEach(cls => {
+                const localList = Array.isArray(localClasses?.[cls]) ? localClasses[cls] : null;
+                const cloudList = Array.isArray(cloudClasses?.[cls]) ? cloudClasses[cls] : null;
+
+                if (localList && localList.length > 0) {
+                    merged[cls] = localList;
+                } else if (cloudList && cloudList.length > 0 && !clearedMap?.[cls]) {
+                    merged[cls] = cloudList;
+                } else if (localList) {
+                    merged[cls] = localList;
+                }
+            });
+            return merged;
+        }
+
         async function syncToGoogleSheet(silent = false) {
             const url = getSavedSpreadsheetUrl();
             if (!url || !url.startsWith('https://script.google.com/')) {
@@ -3789,6 +4031,7 @@
             updateSyncStatusBadge('syncing');
 
             try {
+                appState.permanentStudentSchema = 2;
                 const teacherReport = buildFullReportPayloadForTeacherSheet();
                 const payload = {
                     action: 'SAVE_ALL',
@@ -3830,7 +4073,7 @@
                     autoPersist({ markModified: false, markPendingSync: false });
                     updateSyncStatusBadge('synced');
                     if (!silent) {
-                        showToast(result.message || `Data terkunci & terkirim ke sheet "${teacherReport.teacherSheetName}"!`);
+                        showToast(result.message || `Data permanen tersimpan & terkirim ke sheet "${teacherReport.teacherSheetName}"!`);
                     }
                 } else {
                     throw new Error((result && result.message) || 'Respon server tidak valid.');
@@ -3840,65 +4083,106 @@
                 appState.pendingSync = true;
                 autoPersist({ markModified: false, markPendingSync: true });
                 if (!silent) {
-                    showToast('Data tersimpan & terkunci aman di perangkat. Sinkronisasi Spreadsheet tertunda (' + err.message + ').');
+                    showToast('Data tersimpan aman di perangkat. Sinkronisasi Cloud tertunda (' + err.message + ').');
                 }
             }
         }
 
-        async function loadFromGoogleSheet(silent = true) {
+        async function loadFromGoogleSheet(silent = true, forcePull = false) {
             const url = getSavedSpreadsheetUrl();
             if (!url || !url.startsWith('https://script.google.com/')) {
-                return;
-            }
-
-            // Jika ada perubahan lokal yang belum tersinkron, kirim ke Spreadsheet alih-alih menimpa data lokal!
-            if (appState.pendingSync) {
-                await syncToGoogleSheet(true);
-                return;
-            }
-
-            // Pada aplikasi kosong awal, jangan otomatis menarik data lama dari Spreadsheet sebelum guru pernah menyimpan datanya sendiri
-            if (silent && !appState.hasSyncedToCloud) {
                 return;
             }
 
             try {
                 const fetchUrl = `${url}${url.includes('?') ? '&' : '?'}action=LOAD_ALL&t=${Date.now()}`;
                 const response = await fetch(fetchUrl);
-                if (!response.ok) return;
+                if (!response.ok) {
+                    if (appState.pendingSync) await syncToGoogleSheet(silent);
+                    return;
+                }
                 const rawText = await response.text();
                 let result = null;
                 try {
                     result = JSON.parse(rawText);
                 } catch (_) {
+                    if (appState.pendingSync) await syncToGoogleSheet(silent);
                     return;
                 }
 
                 if (result && result.status === 'success' && result.appState) {
-                    const cloudModified = Number(result.appState.lastModified || Date.parse(result.timestamp || '') || 0);
+                    const cloudState = result.appState;
+
+                    // Abaikan otomatis data contoh lama sebelum fitur data kosong diterapkan (kecuali ditarik paksa)
+                    if (!forcePull && isLegacyDummyCloudTemplate(cloudState)) {
+                        if (appState.pendingSync) {
+                            await syncToGoogleSheet(silent);
+                        }
+                        return;
+                    }
+
+                    const cloudModified = Number(cloudState.lastModified || Date.parse(result.timestamp || '') || 0);
                     const localModified = Number(appState.lastModified || 0);
 
-                    // Jangan pernah menimpa data lokal yang lebih baru dengan data cloud yang lebih lama
-                    if (hasLocalSavedState && localModified > 0 && cloudModified <= localModified) {
+                    // Jika lokal punya perubahan yang belum tersinkron, gabungkan dulu kelas dari cloud lalu kirim ke cloud
+                    if (appState.pendingSync && !forcePull) {
+                        appState.classesData = mergeClassesDataSafely(
+                            appState.classesData,
+                            cloudState.classesData,
+                            appState.clearedClasses
+                        );
+                        autoPersist({ markModified: false, markPendingSync: true });
+                        recalculateAll();
+                        await syncToGoogleSheet(silent);
+                        return;
+                    }
+
+                    // Jika lokal sudah lebih baru, tetap pastikan kelas yang belum ada di lokal ikut tergabung dari cloud
+                    if (!forcePull && hasLocalSavedState && localModified > 0 && cloudModified <= localModified) {
+                        const merged = mergeClassesDataSafely(
+                            appState.classesData,
+                            cloudState.classesData,
+                            appState.clearedClasses
+                        );
+                        if (JSON.stringify(merged) !== JSON.stringify(appState.classesData)) {
+                            appState.classesData = merged;
+                            autoPersist({ markModified: false, markPendingSync: false });
+                            recalculateAll();
+                        }
                         updateSyncStatusBadge('synced');
                         return;
                     }
 
-                    const preservedLock = hasLocalSavedState ? appState.isLocked : !!result.appState.isLocked;
-                    sanitizeLoadedState(result.appState);
+                    // Komputer baru / cloud lebih baru / tarik manual: muat seluruh data permanen dari Cloud
+                    const mergedClasses = mergeClassesDataSafely(
+                        forcePull ? {} : appState.classesData,
+                        cloudState.classesData,
+                        forcePull ? {} : appState.clearedClasses
+                    );
+                    const preservedLock = hasLocalSavedState && !forcePull ? appState.isLocked : !!cloudState.isLocked;
+                    sanitizeLoadedState(cloudState);
+                    appState.classesData = mergedClasses;
                     appState.isLocked = preservedLock;
                     appState.pendingSync = false;
+                    appState.hasSyncedToCloud = true;
                     autoPersist({ markModified: false, markPendingSync: false });
                     syncConfigInputs();
                     recalculateAll();
                     updateSyncStatusBadge('synced');
 
                     if (!silent) {
-                        showToast('Data terbaru berhasil dimuat dari Google Spreadsheet!');
+                        showToast('Data siswa & penilaian terbaru berhasil dimuat dari Cloud!');
                     }
+                } else if (appState.pendingSync) {
+                    await syncToGoogleSheet(silent);
+                } else if (!silent) {
+                    showToast('Belum ada data tersimpan di Google Spreadsheet.');
                 }
             } catch (err) {
                 console.warn('Memuat data Google Spreadsheet:', err.message);
+                if (!silent) {
+                    showToast('Gagal terhubung ke Cloud: ' + err.message);
+                }
             }
         }
 
@@ -3937,7 +4221,7 @@
 
         window.addEventListener('online', () => {
             if (appState.pendingSync) {
-                syncToGoogleSheet(true);
+                loadFromGoogleSheet(true);
             }
         });
 
