@@ -31,6 +31,23 @@
             left: 44px;
             z-index: 15;
         }
+        .matrix-cell-selected {
+            background-color: #dbeafe !important;
+            box-shadow: inset 0 0 0 2px #0284c7 !important;
+        }
+        .matrix-cell-selected input {
+            background-color: #eff6ff !important;
+            color: #0c4a6e !important;
+        }
+        .matrix-dragging-active,
+        .matrix-dragging-active input {
+            user-select: none !important;
+            -webkit-user-select: none !important;
+            cursor: crosshair !important;
+        }
+        #matrix-tbody input:disabled {
+            pointer-events: none;
+        }
         /* Custom scrollbar */
         ::-webkit-scrollbar {
             width: 8px;
@@ -238,6 +255,11 @@
                         class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition cursor-pointer">
                         <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
                         <span>Excel</span>
+                    </button>
+                    <button type="button" onclick="saveChangesOnly()"
+                        class="btn-save-changes inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Simpan Data</span>
                     </button>
                     <button type="button" onclick="saveAndLockAll()"
                         class="btn-save-action inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
@@ -457,6 +479,11 @@
                         <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
                         <span>Excel</span>
                     </button>
+                    <button type="button" onclick="saveChangesOnly()"
+                        class="btn-save-changes inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Simpan Data</span>
+                    </button>
                     <button type="button" onclick="saveAndLockAll()"
                         class="btn-save-action inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
                         <i data-lucide="lock" class="w-4 h-4"></i>
@@ -627,6 +654,11 @@
                         <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
                         <span>Excel</span>
                     </button>
+                    <button type="button" onclick="saveChangesOnly()"
+                        class="btn-save-changes inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Simpan Data</span>
+                    </button>
                     <button type="button" onclick="saveAndLockAll()"
                         class="btn-save-action inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
                         <i data-lucide="lock" class="w-4 h-4"></i>
@@ -661,19 +693,35 @@
 
             <!-- Matrix Kunci Jawaban & Lembar Jawaban Siswa -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                    <div class="text-xs text-slate-600">
-                        <span class="font-bold text-slate-800">Petunjuk Lembar Jawaban:</span>
-                        Soal <b>PG</b> = pilih 1 huruf (A–D) • Soal <b>PGK (2)</b> = klik 2 huruf • Soal <b>Essay</b> = ketik skor perolehan (0 s.d. Maks Essay) • Atau gunakan <b>Impor Jawaban Excel</b>.
+                <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <div class="no-print flex flex-wrap items-center gap-1.5">
+                        <button type="button" id="btn-matrix-undo" onclick="undoMatrixEdit()" disabled
+                            title="Undo / Batalkan perubahan terakhir (Ctrl+Z)"
+                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 border border-slate-300 text-xs font-bold transition cursor-pointer">
+                            <i data-lucide="undo-2" class="w-3.5 h-3.5"></i>
+                            <span>Undo</span>
+                        </button>
+                        <button type="button" id="btn-matrix-redo" onclick="redoMatrixEdit()" disabled
+                            title="Redo / Ulangi perubahan (Ctrl+Y)"
+                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 border border-slate-300 text-xs font-bold transition cursor-pointer">
+                            <i data-lucide="redo-2" class="w-3.5 h-3.5"></i>
+                            <span>Redo</span>
+                        </button>
                     </div>
                     <div class="text-xs font-semibold text-emerald-800" id="matrix-model-summary">
                         Komposisi: 12 PG + 5 PGK + 3 Essay = 20 Soal
                     </div>
                 </div>
+                <textarea id="matrix-paste-catcher" tabindex="-1" aria-hidden="true"
+                    oncopy="handleCatcherCopy(event)"
+                    oncut="handleCatcherCut(event)"
+                    onpaste="handleRowCatcherPaste(event)"
+                    onkeydown="handleCatcherKeydown(event)"
+                    style="position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none;"></textarea>
                 <div class="overflow-x-auto">
-                    <table class="w-full text-xs border-collapse">
+                    <table class="w-full text-xs border-collapse" oncopy="handleMatrixTableCopy(event)">
                         <thead id="matrix-thead"></thead>
-                        <tbody id="matrix-tbody" class="divide-y divide-slate-200"></tbody>
+                        <tbody id="matrix-tbody" class="divide-y divide-slate-200" onmousedown="handleMatrixMouseDown(event)" ondragstart="return false;"></tbody>
                     </table>
                 </div>
             </div>
@@ -703,6 +751,11 @@
                         class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition cursor-pointer">
                         <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
                         <span>Excel</span>
+                    </button>
+                    <button type="button" onclick="saveChangesOnly()"
+                        class="btn-save-changes inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Simpan Data</span>
                     </button>
                     <button type="button" onclick="saveAndLockAll()"
                         class="btn-save-action inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
@@ -818,6 +871,11 @@
                         <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
                         <span>Excel</span>
                     </button>
+                    <button type="button" onclick="saveChangesOnly()"
+                        class="btn-save-changes inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Simpan Data</span>
+                    </button>
                     <button type="button" onclick="saveAndLockAll()"
                         class="btn-save-action inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
                         <i data-lucide="lock" class="w-4 h-4"></i>
@@ -904,6 +962,11 @@
                         class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition cursor-pointer">
                         <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
                         <span>Excel</span>
+                    </button>
+                    <button type="button" onclick="saveChangesOnly()"
+                        class="btn-save-changes inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Simpan Data</span>
                     </button>
                     <button type="button" onclick="saveAndLockAll()"
                         class="btn-save-action inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm transition cursor-pointer">
@@ -1034,7 +1097,7 @@
         </div>
     </div>
 
-    <!-- Modal: Konfirmasi Hapus Semua Data Kelas -->
+    <!-- Modal: Konfirmasi Hapus Semua Data Kelas (Dengan Pengaman Ketik Nama Kelas) -->
     <div id="modal-confirm-clear" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
             <div class="flex items-center gap-3 text-rose-600">
@@ -1043,39 +1106,40 @@
                 </div>
                 <div>
                     <h3 class="text-base font-extrabold text-slate-900">Hapus Semua Data Kelas <span id="modal-clear-class">7A</span>?</h3>
-                    <p class="text-xs text-slate-600 mt-0.5">Seluruh nama siswa dan jawaban pada kelas ini akan dihapus permanen.</p>
+                    <p class="text-xs text-slate-600 mt-0.5">Untuk mencegah terhapus tidak sengaja, ketik nama kelas (<b id="modal-clear-class-hint">7A</b>) di bawah ini:</p>
                 </div>
             </div>
-            <div class="flex justify-end gap-2 pt-2">
+            <input type="text" id="input-confirm-clear-class" placeholder="Ketik nama kelas, misal: 7A"
+                class="w-full px-3 py-2 text-xs font-bold uppercase rounded-xl border border-rose-300 focus:ring-2 focus:ring-rose-500">
+            <div class="flex justify-end gap-2 pt-1">
                 <button type="button" onclick="closeConfirmClearModal()"
                     class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">Batal</button>
                 <button type="button" onclick="executeClearClassData()"
-                    class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">Ya, Hapus Semua</button>
+                    class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">Ya, Hapus Kelas</button>
             </div>
         </div>
     </div>
 
-    <!-- Modal: Konfirmasi Reset Seluruh Data Aplikasi Jadi Kosong -->
+    <!-- Modal: Konfirmasi Reset Penilaian Baru (Data Siswa Permanen Tetap Terkunci Aman) -->
     <div id="modal-confirm-reset-all" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl space-y-4">
-            <div class="flex items-center gap-3 text-rose-600">
-                <div class="w-10 h-10 rounded-full bg-rose-100 flex items-center justify-center shrink-0">
+            <div class="flex items-center gap-3 text-amber-600">
+                <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center shrink-0">
                     <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
                 </div>
                 <div>
-                    <h3 class="text-base font-extrabold text-slate-900">Reset Data Penilaian Aplikasi?</h3>
+                    <h3 class="text-base font-extrabold text-slate-900">Reset Lembar Penilaian Baru?</h3>
                     <p class="text-xs text-slate-600 mt-0.5">Identitas guru/mapel, kunci jawaban, serta lembar jawaban akan dikosongkan untuk penilaian baru.</p>
                 </div>
             </div>
-            <label class="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950 cursor-pointer">
-                <input type="checkbox" id="chk-reset-keep-students" checked class="mt-0.5 rounded border-emerald-400 text-emerald-700 focus:ring-emerald-500">
-                <span><b>Pertahankan Data Siswa Permanen</b> (centang agar daftar nama, NIS, dan L/P di Kelas 7–9 tetap aman dan tidak ikut terhapus)</span>
-            </label>
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-950">
+                <b>Data Siswa Permanen Terkunci Aman:</b> Seluruh daftar nama siswa, NIS, dan jenis kelamin di Kelas 7–9 tetap tersimpan dan <b>tidak akan ikut terhapus</b>.
+            </div>
             <div class="flex justify-end gap-2 pt-2">
                 <button type="button" onclick="closeConfirmResetAllModal()"
                     class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">Batal</button>
                 <button type="button" onclick="executeResetAllAppData()"
-                    class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer">Ya, Kosongkan Semua</button>
+                    class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer">Ya, Kosongkan Penilaian</button>
             </div>
         </div>
     </div>
@@ -1402,9 +1466,20 @@
             badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-800/80 text-teal-100 border border-teal-500/30';
         }
 
+        function saveChangesOnly() {
+            if (appState.isLocked) {
+                showToast('Data sedang terkunci. Klik "Edit / Buka Kunci" terlebih dahulu untuk mengubah data.');
+                return;
+            }
+            autoPersist({ markModified: true, markPendingSync: true, markStudentsModified: true });
+            recalculateAll();
+            showToast('Menyimpan perubahan data...');
+            syncToGoogleSheet(false);
+        }
+
         function saveAndLockAll() {
             appState.isLocked = true;
-            autoPersist({ markModified: true, markPendingSync: true });
+            autoPersist({ markModified: true, markPendingSync: true, markStudentsModified: true });
             applyLockState();
             renderStudentBioTable();
             renderMatrixTable();
@@ -1433,6 +1508,9 @@
                 btn.classList.toggle('opacity-50', locked);
                 btn.classList.toggle('pointer-events-none', locked);
             });
+            document.querySelectorAll('.btn-save-changes').forEach(btn => {
+                btn.classList.toggle('hidden', locked);
+            });
             document.querySelectorAll('.btn-save-action').forEach(btn => {
                 btn.classList.toggle('hidden', locked);
             });
@@ -1449,6 +1527,9 @@
                     badge.textContent = 'Mode Edit Aktif';
                     badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-700/80 text-emerald-100 border border-emerald-500/40';
                 }
+            }
+            if (typeof updateUndoRedoButtons === 'function') {
+                updateUndoRedoButtons();
             }
         }
 
@@ -1937,12 +2018,13 @@
                 if (tipe === 'ESSAY') {
                     appState.kunci[i] = 'ESSAY';
                 } else if (tipe === 'PGK') {
-                    const chars = Array.from(new Set(
-                        String(appState.kunci[i] || '')
-                            .split('')
-                            .filter(c => OPTIONS_MTS.includes(c))
-                    )).sort();
-                    appState.kunci[i] = chars.slice(0, 2).join('');
+                    const chars = String(appState.kunci[i] || '')
+                        .toUpperCase()
+                        .split('')
+                        .filter(c => OPTIONS_MTS.includes(c))
+                        .slice(0, 2)
+                        .sort();
+                    appState.kunci[i] = chars.join('');
                 } else {
                     const cur = String(appState.kunci[i] || '');
                     appState.kunci[i] = OPTIONS_MTS.includes(cur) ? cur : '';
@@ -1974,49 +2056,37 @@
         }
 
         function executeResetAllAppData() {
-            const keepStudents = document.getElementById('chk-reset-keep-students')?.checked ?? true;
             const prevClassesData = JSON.parse(JSON.stringify(appState.classesData || {}));
             const prevCleared = Object.assign({}, appState.clearedClasses || {});
             const prevStudentsLastModified = appState.studentsLastModified || 0;
             const prevHasSynced = appState.hasSyncedToCloud;
+            const prevActiveClass = appState.activeClass || '7A';
 
             appState = createBlankAppState();
+            appState.activeClass = prevActiveClass;
 
-            if (keepStudents) {
-                const total = appState.jumlahSoal || 20;
-                Object.keys(prevClassesData).forEach(cls => {
-                    if (Array.isArray(prevClassesData[cls])) {
-                        prevClassesData[cls] = prevClassesData[cls].map(st => ({
-                            nama: st.nama,
-                            nis: st.nis || '',
-                            jk: st.jk || 'L',
-                            jawaban: Array.from({ length: total }, (_, q) => appState.tipeSoal[q] === 'ESSAY' ? '0' : '')
-                        }));
-                    }
-                });
-                appState.classesData = prevClassesData;
-                appState.clearedClasses = prevCleared;
-                appState.studentsLastModified = prevStudentsLastModified;
-                appState.hasSyncedToCloud = prevHasSynced;
-                autoPersist({ markModified: true, markPendingSync: true, markStudentsModified: false });
-                scheduleAutoStudentCloudSync();
-                closeConfirmResetAllModal();
-                syncConfigInputs();
-                recalculateAll();
-                showToast('Profil & lembar jawaban di-reset. Data Siswa Permanen Kelas 7–9 tetap aman!');
-                return;
-            }
-
-            hasLocalSavedState = false;
-            try {
-                localStorage.removeItem(STORAGE_KEY);
-            } catch (err) {
-                console.warn('Gagal menghapus cache lokal:', err);
-            }
+            // Selalu kunci & pertahankan Data Siswa Permanen Kelas 7-9 agar tidak pernah hilang
+            const total = appState.jumlahSoal || 20;
+            Object.keys(prevClassesData).forEach(cls => {
+                if (Array.isArray(prevClassesData[cls])) {
+                    prevClassesData[cls] = prevClassesData[cls].map(st => ({
+                        nama: st.nama,
+                        nis: st.nis || '',
+                        jk: st.jk || 'L',
+                        jawaban: Array.from({ length: total }, (_, q) => appState.tipeSoal[q] === 'ESSAY' ? '0' : '')
+                    }));
+                }
+            });
+            appState.classesData = prevClassesData;
+            appState.clearedClasses = prevCleared;
+            appState.studentsLastModified = prevStudentsLastModified;
+            appState.hasSyncedToCloud = prevHasSynced;
+            autoPersist({ markModified: true, markPendingSync: true, markStudentsModified: false });
+            scheduleAutoStudentCloudSync();
             closeConfirmResetAllModal();
             syncConfigInputs();
             recalculateAll();
-            showToast('Seluruh data aplikasi di perangkat ini telah di-reset kosong.');
+            showToast('Profil & lembar jawaban di-reset. Data Siswa Permanen Kelas 7–9 tetap terkunci aman!');
         }
 
         // =========================================================================
@@ -2486,8 +2556,13 @@
             if (appState.isLocked) return;
             const modal = document.getElementById('modal-confirm-clear');
             const label = document.getElementById('modal-clear-class');
+            const hint = document.getElementById('modal-clear-class-hint');
+            const inp = document.getElementById('input-confirm-clear-class');
             if (label) label.textContent = appState.activeClass;
+            if (hint) hint.textContent = appState.activeClass;
+            if (inp) inp.value = '';
             modal?.classList.remove('hidden');
+            setTimeout(() => inp?.focus(), 50);
         }
 
         function closeConfirmClearModal() {
@@ -2495,6 +2570,13 @@
         }
 
         function executeClearClassData() {
+            const inp = document.getElementById('input-confirm-clear-class');
+            const typed = (inp?.value || '').trim().toUpperCase();
+            if (typed !== String(appState.activeClass || '').toUpperCase()) {
+                showToast(`Ketik "${appState.activeClass}" terlebih dahulu untuk mengonfirmasi penghapusan.`);
+                inp?.focus();
+                return;
+            }
             appState.classesData[appState.activeClass] = [];
             if (!appState.clearedClasses) appState.clearedClasses = {};
             appState.clearedClasses[appState.activeClass] = Date.now();
@@ -2557,7 +2639,9 @@
             // Header Row 2: Kunci Jawaban / Skor Maksimal
             let headerRow2 = `
                 <tr class="bg-amber-50 border-b-2 border-amber-300 text-slate-900">
-                    <th class="sticky-col-1 bg-amber-100 py-2 px-2 text-center border-r border-amber-200 font-extrabold text-[11px] w-11 min-w-[44px]">KEY</th>
+                    <th tabindex="0" onclick="handleKeyRowHandleClick(this)" onkeydown="handleKeyRowHandleKeydown(event)"
+                        title="Klik lalu tekan Ctrl+C untuk menyalin seluruh baris kunci, atau Ctrl+V untuk menempel"
+                        class="sticky-col-1 matrix-key-handle bg-amber-100 py-2 px-2 text-center border-r border-amber-200 font-extrabold text-[11px] w-11 min-w-[44px] cursor-pointer focus:outline-none focus:bg-amber-200">KEY</th>
                     <th class="sticky-col-2 bg-amber-100 py-2 px-3 text-left border-r border-amber-200 font-extrabold text-[11px] text-amber-950">KUNCI / SKOR MAKS</th>
             `;
             for (let q = 0; q < total; q++) {
@@ -2570,20 +2654,29 @@
                         </th>
                     `;
                 } else if (tipe === 'PGK') {
-                    const btns = OPTIONS_MTS.map(opt => {
-                        const active = kunciVal.includes(opt);
-                        return `<button type="button" ${locked ? 'disabled' : ''} onclick="toggleKunciPgk(${q}, '${opt}')"
-                            class="w-4 h-4 rounded text-[9px] font-extrabold border ${active ? 'bg-amber-600 text-white border-amber-700' : 'bg-white text-slate-600 border-slate-300'} ${locked ? '' : 'cursor-pointer'}">${opt}</button>`;
-                    }).join('');
-                    headerRow2 += `<th class="py-1.5 px-1 text-center border-r border-amber-200"><div class="flex justify-center gap-0.5">${btns}</div></th>`;
-                } else {
-                    const opts = `<option value="">-</option>` + OPTIONS_MTS.map(opt => `<option value="${opt}" ${kunciVal === opt ? 'selected' : ''}>${opt}</option>`).join('');
                     headerRow2 += `
                         <th class="py-1.5 px-1 text-center border-r border-amber-200">
-                            <select ${locked ? 'disabled' : ''} onchange="updateKunciPg(${q}, this.value)"
-                                class="w-11 py-0.5 text-center rounded border border-amber-400 bg-white font-extrabold text-xs text-emerald-950">
-                                ${opts}
-                            </select>
+                            <input type="text" maxlength="2" data-key-q="${q}" value="${escapeHtml(kunciVal)}" placeholder="AA/AB" ${locked ? 'disabled' : ''}
+                                onfocus="this.select()"
+                                onclick="this.select()"
+                                oninput="handleKeyPgkInput(${q}, this)"
+                                onpaste="handleKeyRowPaste(event, ${q})"
+                                onkeydown="handleKeyRowNav(event, ${q})"
+                                title="Ketik 2 huruf kunci PGK (A-D), bisa huruf sama misal: AA atau AC"
+                                class="w-12 py-0.5 text-center uppercase rounded border border-amber-400 font-extrabold text-xs text-amber-950 ${locked ? 'bg-slate-100' : 'bg-white focus:ring-2 focus:ring-amber-500'}">
+                        </th>
+                    `;
+                } else {
+                    headerRow2 += `
+                        <th class="py-1.5 px-1 text-center border-r border-amber-200">
+                            <input type="text" maxlength="2" data-key-q="${q}" value="${escapeHtml(kunciVal)}" placeholder="-" ${locked ? 'disabled' : ''}
+                                onfocus="this.select()"
+                                onclick="this.select()"
+                                oninput="handleKeyPgInput(${q}, this)"
+                                onpaste="handleKeyRowPaste(event, ${q})"
+                                onkeydown="handleKeyRowNav(event, ${q})"
+                                title="Ketik 1 huruf kunci PG (A, B, C, atau D)"
+                                class="w-10 py-0.5 text-center uppercase rounded border border-amber-400 font-extrabold text-xs text-emerald-950 ${locked ? 'bg-slate-100' : 'bg-white focus:ring-2 focus:ring-emerald-500'}">
                         </th>
                     `;
                 }
@@ -2613,8 +2706,10 @@
             tbody.innerHTML = students.map((st, sIdx) => {
                 const res = analysisResults.students[sIdx] || { skorPg: 0, skorPgk: 0, skorEssay: 0, totalSkor: 0, nilaiAkhir: 0, tuntas: false };
                 let cells = `
-                    <td class="sticky-col-1 bg-white py-1.5 px-2 text-center font-semibold text-slate-600 border-r border-slate-200 w-11 min-w-[44px]">${sIdx + 1}</td>
-                    <td class="sticky-col-2 bg-white py-1.5 px-3 font-semibold text-slate-800 border-r border-slate-200 whitespace-nowrap">${escapeHtml(st.nama)}</td>
+                    <td tabindex="0" data-row-s="${sIdx}" onclick="handleStudentRowHandleClick(this, ${sIdx})" onkeydown="handleStudentRowHandleKeydown(event, ${sIdx})"
+                        title="Klik untuk memblok 1 baris jawaban ${escapeHtml(st.nama)}, lalu tekan Ctrl+C / Ctrl+V"
+                        class="sticky-col-1 matrix-row-handle bg-white py-1.5 px-2 text-center font-semibold text-slate-600 border-r border-slate-200 w-11 min-w-[44px] cursor-pointer focus:outline-none focus:bg-emerald-100 focus:text-emerald-900">${sIdx + 1}</td>
+                    <td data-name-s="${sIdx}" class="sticky-col-2 bg-white py-1.5 px-3 font-semibold text-slate-800 border-r border-slate-200 whitespace-nowrap">${escapeHtml(st.nama)}</td>
                 `;
 
                 for (let q = 0; q < total; q++) {
@@ -2625,29 +2720,41 @@
                     if (tipe === 'ESSAY') {
                         const numVal = ans === '' ? 0 : parseFloat(ans);
                         cells += `
-                            <td id="matrix-cell-${sIdx}-${q}" class="py-1 px-1 text-center border-r border-slate-200 bg-purple-50/30">
-                                <input type="number" min="0" max="${maxEssay}" step="0.5" value="${isNaN(numVal) ? 0 : numVal}" ${locked ? 'disabled' : ''}
+                            <td id="matrix-cell-${sIdx}-${q}" data-cell-s="${sIdx}" data-cell-q="${q}" class="py-1 px-1 text-center border-r border-slate-200 bg-purple-50/30">
+                                <input type="number" min="0" max="${maxEssay}" step="0.5" data-ans-s="${sIdx}" data-ans-q="${q}" value="${isNaN(numVal) ? 0 : numVal}" ${locked ? 'disabled' : ''}
+                                    onfocus="this.select()"
                                     onchange="updateStudentEssayScore(${sIdx}, ${q}, this.value, this)"
-                                    class="w-12 py-0.5 px-1 text-center rounded border border-purple-300 font-bold text-purple-950 ${locked ? 'bg-slate-100' : 'bg-white'}">
+                                    onpaste="handleMatrixCellPaste(event, ${sIdx}, ${q})"
+                                    onkeydown="handleMatrixKeyNav(event, ${sIdx}, ${q})"
+                                    class="w-12 py-0.5 px-1 text-center rounded border border-purple-300 font-bold text-purple-950 ${locked ? 'bg-slate-100' : 'bg-white focus:ring-2 focus:ring-purple-500'}">
                             </td>
                         `;
                     } else if (tipe === 'PGK') {
-                        const cellBg = det.isFull ? 'bg-emerald-50' : (det.status === 'P' ? 'bg-amber-50' : 'bg-white');
-                        const btns = OPTIONS_MTS.map(opt => {
-                            const selected = ans.includes(opt);
-                            return `<button type="button" data-opt="${opt}" ${locked ? 'disabled' : ''} onclick="toggleStudentPgk(${sIdx}, ${q}, '${opt}', this)"
-                                class="w-4 h-4 rounded text-[9px] font-bold border ${selected ? 'bg-emerald-700 text-white border-emerald-800' : 'bg-white text-slate-500 border-slate-300'} ${locked ? '' : 'cursor-pointer'}">${opt}</button>`;
-                        }).join('');
-                        cells += `<td id="matrix-cell-${sIdx}-${q}" class="py-1 px-1 text-center border-r border-slate-200 ${cellBg}"><div class="flex justify-center gap-0.5">${btns}</div></td>`;
+                        const cellBg = !ans ? 'bg-white' : (det.isFull ? 'bg-emerald-50' : (det.status === 'P' ? 'bg-amber-50' : 'bg-rose-50'));
+                        cells += `
+                            <td id="matrix-cell-${sIdx}-${q}" data-cell-s="${sIdx}" data-cell-q="${q}" class="py-1 px-1 text-center border-r border-slate-200 ${cellBg}">
+                                <input type="text" maxlength="2" data-ans-s="${sIdx}" data-ans-q="${q}" value="${escapeHtml(ans)}" placeholder="--" ${locked ? 'disabled' : ''}
+                                    onfocus="this.select()"
+                                    onclick="this.select()"
+                                    oninput="handlePgkAnswerInput(${sIdx}, ${q}, this)"
+                                    onpaste="handleMatrixCellPaste(event, ${sIdx}, ${q})"
+                                    onkeydown="handleMatrixKeyNav(event, ${sIdx}, ${q})"
+                                    title="Ketik 2 huruf jawaban PGK (A-D), bisa huruf sama misal: AA atau AC"
+                                    class="w-12 py-0.5 text-center uppercase rounded border border-amber-300 font-bold text-xs ${det.isFull ? 'text-emerald-900' : 'text-slate-800'} ${locked ? 'bg-slate-100' : 'bg-white focus:ring-2 focus:ring-amber-500'}">
+                            </td>
+                        `;
                     } else {
                         const cellBg = !ans ? 'bg-white' : (det.isFull ? 'bg-emerald-50' : 'bg-rose-50');
-                        const opts = `<option value="">-</option>` + OPTIONS_MTS.map(opt => `<option value="${opt}" ${ans === opt ? 'selected' : ''}>${opt}</option>`).join('');
                         cells += `
-                            <td id="matrix-cell-${sIdx}-${q}" class="py-1 px-1 text-center border-r border-slate-200 ${cellBg}">
-                                <select ${locked ? 'disabled' : ''} onchange="updateStudentPg(${sIdx}, ${q}, this.value, this)"
-                                    class="w-11 py-0.5 text-center rounded border border-slate-300 font-bold text-xs ${det.isFull ? 'text-emerald-900' : 'text-slate-700'} ${locked ? 'bg-slate-100' : 'bg-white'}">
-                                    ${opts}
-                                </select>
+                            <td id="matrix-cell-${sIdx}-${q}" data-cell-s="${sIdx}" data-cell-q="${q}" class="py-1 px-1 text-center border-r border-slate-200 ${cellBg}">
+                                <input type="text" maxlength="2" data-ans-s="${sIdx}" data-ans-q="${q}" value="${escapeHtml(ans)}" placeholder="-" ${locked ? 'disabled' : ''}
+                                    onfocus="this.select()"
+                                    onclick="this.select()"
+                                    oninput="handlePgAnswerInput(${sIdx}, ${q}, this)"
+                                    onpaste="handleMatrixCellPaste(event, ${sIdx}, ${q})"
+                                    onkeydown="handleMatrixKeyNav(event, ${sIdx}, ${q})"
+                                    title="Ketik A, B, C, atau D"
+                                    class="w-10 py-0.5 text-center uppercase rounded border border-slate-300 font-bold text-xs ${det.isFull ? 'text-emerald-900' : 'text-slate-800'} ${locked ? 'bg-slate-100' : 'bg-white focus:ring-2 focus:ring-emerald-500'}">
                             </td>
                         `;
                     }
@@ -2677,17 +2784,16 @@
                 const det = sm.itemDetails[qIdx];
 
                 if (tipe === 'PGK') {
-                    cell.className = `py-1 px-1 text-center border-r border-slate-200 ${det.isFull ? 'bg-emerald-50' : (det.status === 'P' ? 'bg-amber-50' : 'bg-white')}`;
-                    cell.querySelectorAll('button[data-opt]').forEach(btn => {
-                        const opt = btn.getAttribute('data-opt');
-                        const selected = ans.includes(opt);
-                        btn.className = `w-4 h-4 rounded text-[9px] font-bold border ${selected ? 'bg-emerald-700 text-white border-emerald-800' : 'bg-white text-slate-500 border-slate-300'} ${appState.isLocked ? '' : 'cursor-pointer'}`;
-                    });
+                    cell.className = `py-1 px-1 text-center border-r border-slate-200 ${!ans ? 'bg-white' : (det.isFull ? 'bg-emerald-50' : (det.status === 'P' ? 'bg-amber-50' : 'bg-rose-50'))}`;
+                    const inp = cell.querySelector('input');
+                    if (inp) {
+                        inp.className = `w-12 py-0.5 text-center uppercase rounded border border-amber-300 font-bold text-xs ${det.isFull ? 'text-emerald-900' : 'text-slate-800'} ${appState.isLocked ? 'bg-slate-100' : 'bg-white focus:ring-2 focus:ring-amber-500'}`;
+                    }
                 } else if (tipe === 'PG') {
                     cell.className = `py-1 px-1 text-center border-r border-slate-200 ${!ans ? 'bg-white' : (det.isFull ? 'bg-emerald-50' : 'bg-rose-50')}`;
-                    const sel = cell.querySelector('select');
-                    if (sel) {
-                        sel.className = `w-11 py-0.5 text-center rounded border border-slate-300 font-bold text-xs ${det.isFull ? 'text-emerald-900' : 'text-slate-700'} ${appState.isLocked ? 'bg-slate-100' : 'bg-white'}`;
+                    const inp = cell.querySelector('input');
+                    if (inp) {
+                        inp.className = `w-10 py-0.5 text-center uppercase rounded border border-slate-300 font-bold text-xs ${det.isFull ? 'text-emerald-900' : 'text-slate-800'} ${appState.isLocked ? 'bg-slate-100' : 'bg-white focus:ring-2 focus:ring-emerald-500'}`;
                     }
                 }
             }
@@ -2708,8 +2814,1106 @@
             }
         }
 
+        function refreshAllMatrixRowsColorsAndScores() {
+            const students = analysisResults.students || [];
+            const total = appState.jumlahSoal || 20;
+            for (let s = 0; s < students.length; s++) {
+                for (let q = 0; q < total; q++) {
+                    refreshStudentMatrixRowInPlace(s, q);
+                }
+            }
+        }
+
+        function focusMatrixCell(sIdx, qIdx) {
+            const total = appState.jumlahSoal || 20;
+            const studentCount = getActiveStudents().length;
+            let targetS = sIdx;
+            let targetQ = qIdx;
+
+            if (targetQ >= total) {
+                targetQ = 0;
+                targetS = sIdx + 1;
+            } else if (targetQ < 0) {
+                targetQ = total - 1;
+                targetS = sIdx - 1;
+            }
+
+            if (targetS < 0 || targetS >= studentCount) return;
+            const nextInp = document.querySelector(`#matrix-tbody input[data-ans-s="${targetS}"][data-ans-q="${targetQ}"]`);
+            if (nextInp && !nextInp.disabled) {
+                nextInp.focus();
+                if (typeof nextInp.select === 'function') nextInp.select();
+            }
+        }
+
+        function focusNextKeyInput(qIdx) {
+            const total = appState.jumlahSoal || 20;
+            for (let q = qIdx + 1; q < total; q++) {
+                const nextKey = document.querySelector(`#matrix-thead input[data-key-q="${q}"]`);
+                if (nextKey && !nextKey.disabled) {
+                    nextKey.focus();
+                    if (typeof nextKey.select === 'function') nextKey.select();
+                    return;
+                }
+            }
+        }
+
+        function handleKeyRowNav(event, qIdx) {
+            const total = appState.jumlahSoal || 20;
+            if (event.key === 'ArrowRight' || event.key === 'Enter') {
+                event.preventDefault();
+                for (let q = qIdx + 1; q < total; q++) {
+                    const el = document.querySelector(`#matrix-thead input[data-key-q="${q}"]`);
+                    if (el && !el.disabled) { el.focus(); el.select(); return; }
+                }
+            } else if (event.key === 'ArrowLeft' || (event.key === 'Backspace' && event.target.value === '')) {
+                if (event.key === 'ArrowLeft') event.preventDefault();
+                for (let q = qIdx - 1; q >= 0; q--) {
+                    const el = document.querySelector(`#matrix-thead input[data-key-q="${q}"]`);
+                    if (el && !el.disabled) { el.focus(); el.select(); return; }
+                }
+            } else if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                focusMatrixCell(0, qIdx);
+            }
+        }
+
+        function handleMatrixKeyNav(event, sIdx, qIdx) {
+            if ((event.ctrlKey || event.metaKey) && event.shiftKey && String(event.key).toLowerCase() === 'c') {
+                event.preventDefault();
+                copyFullStudentRowToClipboard(sIdx);
+                return;
+            }
+            if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                focusMatrixCell(sIdx, qIdx + 1);
+            } else if (event.key === 'ArrowLeft') {
+                event.preventDefault();
+                focusMatrixCell(sIdx, qIdx - 1);
+            } else if (event.key === 'ArrowDown' || event.key === 'Enter') {
+                event.preventDefault();
+                focusMatrixCell(sIdx + 1, qIdx);
+            } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                if (sIdx === 0) {
+                    const keyInp = document.querySelector(`#matrix-thead input[data-key-q="${qIdx}"]`);
+                    if (keyInp && !keyInp.disabled) { keyInp.focus(); keyInp.select(); }
+                } else {
+                    focusMatrixCell(sIdx - 1, qIdx);
+                }
+            } else if (event.key === 'Backspace' && event.target.value === '') {
+                event.preventDefault();
+                focusMatrixCell(sIdx, qIdx - 1);
+            }
+        }
+
+        function handleKeyPgInput(qIdx, inputEl) {
+            if (appState.isLocked) return;
+            const cleaned = String(inputEl.value || '').toUpperCase().replace(/[^A-D]/g, '');
+            const val = cleaned ? cleaned.slice(-1) : '';
+            inputEl.value = val;
+            if (appState.kunci[qIdx] !== val) {
+                pushMatrixUndoSnapshot('Ubah kunci PG');
+            }
+            appState.kunci[qIdx] = val;
+            autoPersist();
+            refreshDependentAnalysisAndViews(false);
+            refreshAllMatrixRowsColorsAndScores();
+            if (val.length === 1) {
+                focusNextKeyInput(qIdx);
+            }
+        }
+
+        function handleKeyPgkInput(qIdx, inputEl) {
+            if (appState.isLocked) return;
+            const chars = String(inputEl.value || '').toUpperCase().replace(/[^A-D]/g, '').split('');
+            const val = chars.slice(0, 2).sort().join('');
+            inputEl.value = val;
+            if (appState.kunci[qIdx] !== val) {
+                pushMatrixUndoSnapshot('Ubah kunci PGK');
+            }
+            appState.kunci[qIdx] = val;
+            autoPersist();
+            refreshDependentAnalysisAndViews(false);
+            refreshAllMatrixRowsColorsAndScores();
+            if (val.length === 2) {
+                focusNextKeyInput(qIdx);
+            }
+        }
+
+        function handlePgAnswerInput(sIdx, qIdx, inputEl) {
+            if (appState.isLocked) return;
+            const students = getActiveStudents();
+            if (!students[sIdx]) return;
+            const cleaned = String(inputEl.value || '').toUpperCase().replace(/[^A-D]/g, '');
+            const val = cleaned ? cleaned.slice(-1) : '';
+            inputEl.value = val;
+            if (String(students[sIdx].jawaban[qIdx] ?? '') !== val) {
+                pushMatrixUndoSnapshot('Ubah jawaban PG');
+            }
+            students[sIdx].jawaban[qIdx] = val;
+            autoPersist();
+            refreshDependentAnalysisAndViews(false);
+            refreshStudentMatrixRowInPlace(sIdx, qIdx);
+            if (val.length === 1) {
+                focusMatrixCell(sIdx, qIdx + 1);
+            }
+        }
+
+        function handlePgkAnswerInput(sIdx, qIdx, inputEl) {
+            if (appState.isLocked) return;
+            const students = getActiveStudents();
+            if (!students[sIdx]) return;
+            const chars = String(inputEl.value || '').toUpperCase().replace(/[^A-D]/g, '').split('');
+            const val = chars.slice(0, 2).sort().join('');
+            inputEl.value = val;
+            if (String(students[sIdx].jawaban[qIdx] ?? '') !== val) {
+                pushMatrixUndoSnapshot('Ubah jawaban PGK');
+            }
+            students[sIdx].jawaban[qIdx] = val;
+            autoPersist();
+            refreshDependentAnalysisAndViews(false);
+            refreshStudentMatrixRowInPlace(sIdx, qIdx);
+            if (val.length === 2) {
+                focusMatrixCell(sIdx, qIdx + 1);
+            }
+        }
+
+        let copiedMatrixGridBuffer = null;
+        let pendingRowPasteTarget = null;
+        let matrixSelectAnchor = null;
+        let matrixSelectFocus = null;
+        let isMatrixDragging = false;
+        let isRowHandleDrag = false;
+        let isNameCellDrag = false;
+        let hasMovedAcrossCells = false;
+        let currentBlockedRange = null;
+
+        function clearMatrixBlockSelection() {
+            document.querySelectorAll('#matrix-tbody .matrix-cell-selected').forEach(el => {
+                el.classList.remove('matrix-cell-selected');
+            });
+            currentBlockedRange = null;
+        }
+
+        function getNormalizedBlockedRange(anchor, focus) {
+            if (!anchor || !focus) return null;
+            return {
+                minS: Math.min(anchor.sIdx, focus.sIdx),
+                maxS: Math.max(anchor.sIdx, focus.sIdx),
+                minQ: Math.min(anchor.qIdx, focus.qIdx),
+                maxQ: Math.max(anchor.qIdx, focus.qIdx)
+            };
+        }
+
+        function buildGridFromRange(range) {
+            if (!range) return [];
+            const students = getActiveStudents();
+            const grid = [];
+            for (let s = range.minS; s <= range.maxS; s++) {
+                const st = students[s];
+                const row = [];
+                for (let q = range.minQ; q <= range.maxQ; q++) {
+                    row.push(String(st?.jawaban?.[q] ?? ''));
+                }
+                grid.push(row);
+            }
+            return grid;
+        }
+
+        function renderMatrixBlockSelection() {
+            const range = getNormalizedBlockedRange(matrixSelectAnchor, matrixSelectFocus);
+            currentBlockedRange = range;
+            if (!range) {
+                clearMatrixBlockSelection();
+                return;
+            }
+            document.querySelectorAll('#matrix-tbody td[data-cell-s][data-cell-q]').forEach(td => {
+                const s = parseInt(td.getAttribute('data-cell-s'), 10);
+                const q = parseInt(td.getAttribute('data-cell-q'), 10);
+                const inside = s >= range.minS && s <= range.maxS && q >= range.minQ && q <= range.maxQ;
+                td.classList.toggle('matrix-cell-selected', inside);
+            });
+        }
+
+        function syncBlockedSelectionToCatcher(range) {
+            if (!range) return;
+            const grid = buildGridFromRange(range);
+            const tsv = grid.map(r => r.join('\t')).join('\n');
+            pendingRowPasteTarget = { type: 'range', range };
+            const catcher = document.getElementById('matrix-paste-catcher');
+            if (catcher) {
+                catcher.value = tsv;
+                try {
+                    catcher.focus({ preventScroll: true });
+                } catch (e) {
+                    catcher.focus();
+                }
+                catcher.select();
+            }
+        }
+
+        function resetCatcherPosition() {
+            const catcher = document.getElementById('matrix-paste-catcher');
+            if (!catcher) return;
+            catcher.style.pointerEvents = 'none';
+            catcher.style.left = '0';
+            catcher.style.top = '0';
+            catcher.style.width = '1px';
+            catcher.style.height = '1px';
+        }
+
+        function handleMatrixMouseDown(event) {
+            if (event.button === 2 && currentBlockedRange) {
+                const cellTd = event.target.closest('td[data-cell-s][data-cell-q]');
+                const rowTd = event.target.closest('td[data-row-s]');
+                let hitInRange = false;
+                if (cellTd) {
+                    const s = parseInt(cellTd.getAttribute('data-cell-s'), 10);
+                    const q = parseInt(cellTd.getAttribute('data-cell-q'), 10);
+                    hitInRange = s >= currentBlockedRange.minS && s <= currentBlockedRange.maxS && q >= currentBlockedRange.minQ && q <= currentBlockedRange.maxQ;
+                } else if (rowTd) {
+                    const s = parseInt(rowTd.getAttribute('data-row-s'), 10);
+                    hitInRange = s >= currentBlockedRange.minS && s <= currentBlockedRange.maxS;
+                }
+                if (hitInRange) {
+                    syncBlockedSelectionToCatcher(currentBlockedRange);
+                    const catcher = document.getElementById('matrix-paste-catcher');
+                    if (catcher) {
+                        catcher.style.pointerEvents = 'auto';
+                        catcher.style.left = `${Math.max(0, event.clientX - 8)}px`;
+                        catcher.style.top = `${Math.max(0, event.clientY - 8)}px`;
+                        catcher.style.width = '16px';
+                        catcher.style.height = '16px';
+                        catcher.select();
+                        setTimeout(resetCatcherPosition, 500);
+                    }
+                }
+                return;
+            }
+            if (event.button !== 0) return;
+
+            const rowTd = event.target.closest('td[data-row-s]');
+            if (rowTd) {
+                const sIdx = parseInt(rowTd.getAttribute('data-row-s'), 10);
+                if (isNaN(sIdx)) return;
+                const total = appState.jumlahSoal || 20;
+                event.preventDefault();
+                if (event.shiftKey && matrixSelectAnchor) {
+                    matrixSelectFocus = { sIdx, qIdx: total - 1 };
+                } else {
+                    matrixSelectAnchor = { sIdx, qIdx: 0 };
+                    matrixSelectFocus = { sIdx, qIdx: total - 1 };
+                }
+                isMatrixDragging = true;
+                isRowHandleDrag = true;
+                isNameCellDrag = false;
+                hasMovedAcrossCells = true;
+                renderMatrixBlockSelection();
+                return;
+            }
+
+            const nameTd = event.target.closest('td[data-name-s]');
+            if (nameTd) {
+                const sIdx = parseInt(nameTd.getAttribute('data-name-s'), 10);
+                if (isNaN(sIdx)) return;
+                clearMatrixBlockSelection();
+                matrixSelectAnchor = { sIdx, qIdx: 0 };
+                matrixSelectFocus = { sIdx, qIdx: 0 };
+                isMatrixDragging = true;
+                isRowHandleDrag = false;
+                isNameCellDrag = true;
+                hasMovedAcrossCells = false;
+                return;
+            }
+
+            const cellTd = event.target.closest('td[data-cell-s][data-cell-q]');
+            if (!cellTd) {
+                clearMatrixBlockSelection();
+                return;
+            }
+
+            const sIdx = parseInt(cellTd.getAttribute('data-cell-s'), 10);
+            const qIdx = parseInt(cellTd.getAttribute('data-cell-q'), 10);
+            if (isNaN(sIdx) || isNaN(qIdx)) return;
+
+            if (event.shiftKey && matrixSelectAnchor) {
+                event.preventDefault();
+                matrixSelectFocus = { sIdx, qIdx };
+                renderMatrixBlockSelection();
+                syncBlockedSelectionToCatcher(currentBlockedRange);
+                return;
+            }
+
+            clearMatrixBlockSelection();
+            matrixSelectAnchor = { sIdx, qIdx };
+            matrixSelectFocus = { sIdx, qIdx };
+            isMatrixDragging = true;
+            isRowHandleDrag = false;
+            isNameCellDrag = false;
+            hasMovedAcrossCells = false;
+        }
+
+        function handleMatrixMouseMove(event) {
+            if (!isMatrixDragging || !matrixSelectAnchor) return;
+            const target = document.elementFromPoint(event.clientX, event.clientY);
+            if (!target) return;
+
+            if (isRowHandleDrag) {
+                const anyRow = target.closest('td[data-row-s], td[data-name-s], td[data-cell-s]');
+                if (!anyRow) return;
+                const rawS = anyRow.getAttribute('data-row-s') ?? anyRow.getAttribute('data-name-s') ?? anyRow.getAttribute('data-cell-s');
+                const sIdx = parseInt(rawS, 10);
+                if (isNaN(sIdx)) return;
+                const total = appState.jumlahSoal || 20;
+                document.getElementById('matrix-tbody')?.classList.add('matrix-dragging-active');
+                if (!matrixSelectFocus || matrixSelectFocus.sIdx !== sIdx || matrixSelectFocus.qIdx !== total - 1) {
+                    matrixSelectFocus = { sIdx, qIdx: total - 1 };
+                    renderMatrixBlockSelection();
+                }
+                return;
+            }
+
+            const cellTd = target.closest('td[data-cell-s][data-cell-q]');
+            if (!cellTd) return;
+            const sIdx = parseInt(cellTd.getAttribute('data-cell-s'), 10);
+            const qIdx = parseInt(cellTd.getAttribute('data-cell-q'), 10);
+            if (isNaN(sIdx) || isNaN(qIdx)) return;
+
+            if (sIdx !== matrixSelectAnchor.sIdx || qIdx !== matrixSelectAnchor.qIdx || isNameCellDrag) {
+                hasMovedAcrossCells = true;
+                document.getElementById('matrix-tbody')?.classList.add('matrix-dragging-active');
+                if (document.activeElement && document.activeElement.id !== 'matrix-paste-catcher' && typeof document.activeElement.blur === 'function') {
+                    document.activeElement.blur();
+                }
+                try {
+                    window.getSelection()?.removeAllRanges();
+                } catch (e) {}
+                if (!currentBlockedRange || !matrixSelectFocus || matrixSelectFocus.sIdx !== sIdx || matrixSelectFocus.qIdx !== qIdx) {
+                    matrixSelectFocus = { sIdx, qIdx };
+                    renderMatrixBlockSelection();
+                }
+            }
+        }
+
+        function handleMatrixMouseUp() {
+            if (!isMatrixDragging) return;
+            const moved = hasMovedAcrossCells;
+            const rowDrag = isRowHandleDrag;
+            const nameDrag = isNameCellDrag;
+            isMatrixDragging = false;
+            isRowHandleDrag = false;
+            isNameCellDrag = false;
+            hasMovedAcrossCells = false;
+            document.getElementById('matrix-tbody')?.classList.remove('matrix-dragging-active');
+
+            if ((moved || rowDrag) && currentBlockedRange) {
+                syncBlockedSelectionToCatcher(currentBlockedRange);
+            } else if (!moved && !rowDrag && !nameDrag) {
+                clearMatrixBlockSelection();
+            }
+        }
+
+        window.addEventListener('mousemove', handleMatrixMouseMove);
+        window.addEventListener('mouseup', handleMatrixMouseUp);
+
+        const MAX_MATRIX_HISTORY = 50;
+        let matrixUndoStack = [];
+        let matrixRedoStack = [];
+
+        function updateUndoRedoButtons() {
+            const locked = !!appState.isLocked;
+            const btnUndo = document.getElementById('btn-matrix-undo');
+            const btnRedo = document.getElementById('btn-matrix-redo');
+            if (btnUndo) btnUndo.disabled = locked || matrixUndoStack.length === 0;
+            if (btnRedo) btnRedo.disabled = locked || matrixRedoStack.length === 0;
+        }
+
+        function captureMatrixSnapshot(label = '') {
+            const cls = appState.activeClass;
+            const students = (appState.classesData[cls] || []).map(st => ({
+                nama: st.nama,
+                nis: st.nis,
+                jk: st.jk,
+                jawaban: Array.isArray(st.jawaban) ? [...st.jawaban] : []
+            }));
+            return {
+                label,
+                activeClass: cls,
+                jumlahSoal: appState.jumlahSoal,
+                jmlPg: appState.jmlPg,
+                jmlPgk: appState.jmlPgk,
+                jmlEssay: appState.jmlEssay,
+                modelSoal: appState.modelSoal,
+                tipeSoal: Array.isArray(appState.tipeSoal) ? [...appState.tipeSoal] : [],
+                kunci: Array.isArray(appState.kunci) ? [...appState.kunci] : [],
+                students
+            };
+        }
+
+        function pushMatrixUndoSnapshot(label = '') {
+            matrixUndoStack.push(captureMatrixSnapshot(label));
+            if (matrixUndoStack.length > MAX_MATRIX_HISTORY) {
+                matrixUndoStack.shift();
+            }
+            matrixRedoStack = [];
+            updateUndoRedoButtons();
+        }
+
+        function applyMatrixSnapshot(snap) {
+            if (!snap) return;
+            appState.activeClass = snap.activeClass;
+            appState.jumlahSoal = snap.jumlahSoal;
+            appState.jmlPg = snap.jmlPg;
+            appState.jmlPgk = snap.jmlPgk;
+            appState.jmlEssay = snap.jmlEssay;
+            appState.modelSoal = snap.modelSoal;
+            appState.tipeSoal = [...snap.tipeSoal];
+            appState.kunci = [...snap.kunci];
+            appState.classesData[snap.activeClass] = snap.students.map(st => ({
+                nama: st.nama,
+                nis: st.nis,
+                jk: st.jk,
+                jawaban: [...st.jawaban]
+            }));
+            clearMatrixBlockSelection();
+            syncConfigInputs();
+            autoPersist();
+            recalculateAll();
+            updateUndoRedoButtons();
+        }
+
+        function undoMatrixEdit() {
+            if (appState.isLocked) {
+                showToast('Data masih terkunci. Klik "Edit / Buka Kunci" terlebih dahulu.');
+                return;
+            }
+            if (matrixUndoStack.length === 0) {
+                showToast('Tidak ada perubahan lagi untuk di-Undo.');
+                return;
+            }
+            const prevSnap = matrixUndoStack.pop();
+            matrixRedoStack.push(captureMatrixSnapshot(prevSnap.label));
+            applyMatrixSnapshot(prevSnap);
+            showToast(prevSnap.label ? `Undo berhasil (${prevSnap.label}).` : 'Undo berhasil diterapkan.');
+        }
+
+        function redoMatrixEdit() {
+            if (appState.isLocked) {
+                showToast('Data masih terkunci. Klik "Edit / Buka Kunci" terlebih dahulu.');
+                return;
+            }
+            if (matrixRedoStack.length === 0) {
+                showToast('Tidak ada perubahan lagi untuk di-Redo.');
+                return;
+            }
+            const nextSnap = matrixRedoStack.pop();
+            matrixUndoStack.push(captureMatrixSnapshot(nextSnap.label));
+            applyMatrixSnapshot(nextSnap);
+            showToast(nextSnap.label ? `Redo berhasil (${nextSnap.label}).` : 'Redo berhasil diterapkan.');
+        }
+
+        window.addEventListener('keydown', (event) => {
+            const page3 = document.getElementById('page-3');
+            if (!page3 || page3.classList.contains('hidden')) return;
+            const importModal = document.getElementById('modal-import-jawaban');
+            if (importModal && !importModal.classList.contains('hidden')) return;
+            if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+
+            const k = String(event.key || '').toLowerCase();
+            if (k === 'z' && !event.shiftKey) {
+                event.preventDefault();
+                undoMatrixEdit();
+            } else if (k === 'y' || (k === 'z' && event.shiftKey)) {
+                event.preventDefault();
+                redoMatrixEdit();
+            }
+        }, true);
+
+        function deleteBlockedMatrixCells(range, silentToast = false) {
+            if (!range) return 0;
+            if (appState.isLocked) {
+                showToast('Data masih terkunci. Klik "Edit / Buka Kunci" terlebih dahulu.');
+                return 0;
+            }
+            const students = getActiveStudents();
+            const total = appState.jumlahSoal || 20;
+            const maxS = Math.min(students.length - 1, range.maxS);
+            const maxQ = Math.min(total - 1, range.maxQ);
+            if (range.minS > maxS || range.minQ > maxQ) return 0;
+
+            const preSnap = captureMatrixSnapshot('Hapus blok jawaban');
+            let changedCount = 0;
+
+            for (let s = range.minS; s <= maxS; s++) {
+                const st = students[s];
+                if (!st) continue;
+                if (!Array.isArray(st.jawaban)) st.jawaban = [];
+                for (let q = range.minQ; q <= maxQ; q++) {
+                    const tipe = appState.tipeSoal[q] || 'PG';
+                    const emptyVal = tipe === 'ESSAY' ? '0' : '';
+                    if (String(st.jawaban[q] ?? '') !== emptyVal) {
+                        st.jawaban[q] = emptyVal;
+                        changedCount++;
+                    }
+                }
+            }
+
+            if (changedCount === 0) {
+                if (!silentToast) {
+                    showToast('Jawaban yang diblok sudah kosong.');
+                }
+                return 0;
+            }
+
+            matrixUndoStack.push(preSnap);
+            if (matrixUndoStack.length > MAX_MATRIX_HISTORY) matrixUndoStack.shift();
+            matrixRedoStack = [];
+            updateUndoRedoButtons();
+
+            autoPersist();
+            refreshDependentAnalysisAndViews(true);
+
+            setTimeout(() => {
+                matrixSelectAnchor = { sIdx: range.minS, qIdx: range.minQ };
+                matrixSelectFocus = { sIdx: maxS, qIdx: maxQ };
+                renderMatrixBlockSelection();
+                syncBlockedSelectionToCatcher(currentBlockedRange);
+            }, 0);
+
+            if (!silentToast) {
+                showToast(`Berhasil menghapus ${changedCount} jawaban yang diblok (Ctrl+Z untuk Undo).`);
+            }
+            return changedCount;
+        }
+
+        function handleCatcherCopy(event) {
+            if (!currentBlockedRange) return;
+            const grid = buildGridFromRange(currentBlockedRange);
+            if (grid.length === 0) return;
+            const tsv = grid.map(r => r.join('\t')).join('\n');
+            event.preventDefault();
+            if (event.clipboardData) {
+                event.clipboardData.setData('text/plain', tsv);
+            }
+            copiedMatrixGridBuffer = grid;
+            const cellCount = grid.reduce((sum, r) => sum + r.length, 0);
+            showToast(`Berhasil copy ${cellCount} jawaban (${grid.length} baris). Tekan Ctrl+V untuk menempel atau Delete untuk menghapus.`);
+        }
+
+        function handleCatcherCut(event) {
+            if (!currentBlockedRange) return;
+            if (appState.isLocked) {
+                event.preventDefault();
+                showToast('Data masih terkunci. Klik "Edit / Buka Kunci" terlebih dahulu.');
+                return;
+            }
+            const grid = buildGridFromRange(currentBlockedRange);
+            if (grid.length === 0) return;
+            const tsv = grid.map(r => r.join('\t')).join('\n');
+            event.preventDefault();
+            if (event.clipboardData) {
+                event.clipboardData.setData('text/plain', tsv);
+            }
+            copiedMatrixGridBuffer = grid;
+            const deleted = deleteBlockedMatrixCells(currentBlockedRange, true);
+            const cellCount = grid.reduce((sum, r) => sum + r.length, 0);
+            showToast(`Berhasil Cut ${cellCount} jawaban (${deleted} sel dikosongkan, Ctrl+Z untuk Undo).`);
+        }
+
+        function handleCatcherKeydown(event) {
+            const key = String(event.key || '').toLowerCase();
+            if ((event.ctrlKey || event.metaKey) && key === 'v') {
+                if (appState.isLocked) {
+                    event.preventDefault();
+                    showToast('Data masih terkunci. Klik "Edit / Buka Kunci" terlebih dahulu.');
+                }
+                return;
+            }
+            if ((event.ctrlKey || event.metaKey) && key === 'x') {
+                event.preventDefault();
+                if (currentBlockedRange) {
+                    if (appState.isLocked) {
+                        showToast('Data masih terkunci. Klik "Edit / Buka Kunci" terlebih dahulu.');
+                        return;
+                    }
+                    const grid = buildGridFromRange(currentBlockedRange);
+                    copiedMatrixGridBuffer = grid;
+                    copyTextSilentlyToClipboard(grid.map(r => r.join('\t')).join('\n'), document.getElementById('matrix-paste-catcher'));
+                    const deleted = deleteBlockedMatrixCells(currentBlockedRange, true);
+                    showToast(`Berhasil Cut ${deleted} jawaban yang diblok (Ctrl+Z untuk Undo).`);
+                }
+                return;
+            }
+            if ((event.ctrlKey || event.metaKey) && key === 'c') {
+                const catcher = document.getElementById('matrix-paste-catcher');
+                if (currentBlockedRange && (!catcher || catcher.value === '')) {
+                    event.preventDefault();
+                    const grid = buildGridFromRange(currentBlockedRange);
+                    copiedMatrixGridBuffer = grid;
+                    copyTextSilentlyToClipboard(grid.map(r => r.join('\t')).join('\n'), catcher);
+                    const cellCount = grid.reduce((sum, r) => sum + r.length, 0);
+                    showToast(`Berhasil copy ${cellCount} jawaban (${grid.length} baris).`);
+                }
+                return;
+            }
+            if (key === 'delete' || key === 'backspace') {
+                event.preventDefault();
+                if (currentBlockedRange) {
+                    deleteBlockedMatrixCells(currentBlockedRange);
+                }
+                return;
+            }
+            if (key === 'escape') {
+                event.preventDefault();
+                clearMatrixBlockSelection();
+                return;
+            }
+            if (!matrixSelectAnchor) return;
+            if (key === 'arrowdown' || key === 'arrowup' || key === 'arrowleft' || key === 'arrowright') {
+                event.preventDefault();
+                const dS = key === 'arrowdown' ? 1 : (key === 'arrowup' ? -1 : 0);
+                const dQ = key === 'arrowright' ? 1 : (key === 'arrowleft' ? -1 : 0);
+                const nextS = Math.max(0, matrixSelectAnchor.sIdx + dS);
+                const nextQ = Math.max(0, matrixSelectAnchor.qIdx + dQ);
+                clearMatrixBlockSelection();
+                focusMatrixCell(nextS, nextQ);
+            }
+        }
+
+        function parseClipboardGridText(rawText) {
+            const normalized = String(rawText || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+            const lines = normalized.split('\n');
+            while (lines.length > 1 && lines[lines.length - 1] === '') {
+                lines.pop();
+            }
+            return lines.map(line => line.split('\t'));
+        }
+
+        function sanitizeKeyRowCell(qIdx, rawCell) {
+            const tipe = appState.tipeSoal[qIdx] || 'PG';
+            if (tipe === 'ESSAY') return null;
+            const cleaned = String(rawCell ?? '').toUpperCase().replace(/[^A-D]/g, '');
+            if (tipe === 'PGK') {
+                return cleaned.split('').slice(0, 2).sort().join('');
+            }
+            return cleaned.charAt(0) || '';
+        }
+
+        function copyTextSilentlyToClipboard(text, restoreFocusEl = null) {
+            try {
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    navigator.clipboard.writeText(text).catch(() => {});
+                }
+            } catch (e) {}
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.left = '-9999px';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                if (restoreFocusEl && typeof restoreFocusEl.focus === 'function') {
+                    restoreFocusEl.focus();
+                }
+            } catch (e) {}
+        }
+
+        function buildStudentRowValues(sIdx) {
+            const students = getActiveStudents();
+            const st = students[sIdx];
+            if (!st) return null;
+            const total = appState.jumlahSoal || 20;
+            const vals = [];
+            for (let q = 0; q < total; q++) {
+                vals.push(String(st.jawaban?.[q] ?? ''));
+            }
+            return vals;
+        }
+
+        function copyFullStudentRowToClipboard(sIdx, restoreFocusEl = null) {
+            const students = getActiveStudents();
+            const st = students[sIdx];
+            const vals = buildStudentRowValues(sIdx);
+            if (!st || !vals) return false;
+            copiedMatrixGridBuffer = [vals];
+            copyTextSilentlyToClipboard(vals.join('\t'), restoreFocusEl);
+            showToast(`Baris jawaban "${st.nama}" disalin (${vals.length} soal). Tekan Ctrl+V pada siswa lain untuk menempel.`);
+            return true;
+        }
+
+        function copyFullKeyRowToClipboard(restoreFocusEl = null) {
+            const total = appState.jumlahSoal || 20;
+            const vals = [];
+            for (let q = 0; q < total; q++) {
+                const tipe = appState.tipeSoal[q] || 'PG';
+                vals.push(tipe === 'ESSAY' ? '' : String(appState.kunci[q] ?? ''));
+            }
+            copiedMatrixGridBuffer = [vals];
+            copyTextSilentlyToClipboard(vals.join('\t'), restoreFocusEl);
+            showToast(`Baris Kunci Jawaban disalin (${total} soal). Tekan Ctrl+V untuk menempel.`);
+            return true;
+        }
+
+        function handleKeyRowHandleClick(el) {
+            try {
+                const sel = window.getSelection();
+                if (sel) sel.selectAllChildren(el);
+            } catch (e) {}
+        }
+
+        function handleKeyRowHandleKeydown(event) {
+            const key = String(event.key || '').toLowerCase();
+            if ((event.ctrlKey || event.metaKey) && key === 'c') {
+                event.preventDefault();
+                copyFullKeyRowToClipboard(event.currentTarget);
+                return;
+            }
+            if ((event.ctrlKey || event.metaKey) && key === 'v') {
+                if (appState.isLocked) {
+                    event.preventDefault();
+                    showToast('Data masih terkunci. Klik "Edit / Buka Kunci" terlebih dahulu.');
+                    return;
+                }
+                const catcher = document.getElementById('matrix-paste-catcher');
+                if (catcher) {
+                    pendingRowPasteTarget = { type: 'key' };
+                    catcher.value = '';
+                    catcher.focus();
+                }
+                return;
+            }
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                const firstRow = document.querySelector('#matrix-tbody td[data-row-s="0"]');
+                if (firstRow) firstRow.focus();
+            } else if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                focusNextKeyInput(-1);
+            }
+        }
+
+        function handleStudentRowHandleClick(el, sIdx) {
+            if (!currentBlockedRange) {
+                const total = appState.jumlahSoal || 20;
+                matrixSelectAnchor = { sIdx, qIdx: 0 };
+                matrixSelectFocus = { sIdx, qIdx: total - 1 };
+                renderMatrixBlockSelection();
+                syncBlockedSelectionToCatcher(currentBlockedRange);
+            }
+        }
+
+        function handleStudentRowHandleKeydown(event, sIdx) {
+            const key = String(event.key || '').toLowerCase();
+            if ((event.ctrlKey || event.metaKey) && key === 'c') {
+                event.preventDefault();
+                copyFullStudentRowToClipboard(sIdx, event.currentTarget);
+                return;
+            }
+            if ((event.ctrlKey || event.metaKey) && key === 'v') {
+                if (appState.isLocked) {
+                    event.preventDefault();
+                    showToast('Data masih terkunci. Klik "Edit / Buka Kunci" terlebih dahulu.');
+                    return;
+                }
+                const catcher = document.getElementById('matrix-paste-catcher');
+                if (catcher) {
+                    pendingRowPasteTarget = { type: 'student', sIdx };
+                    catcher.value = '';
+                    catcher.focus();
+                }
+                return;
+            }
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                const nextRow = document.querySelector(`#matrix-tbody td[data-row-s="${sIdx + 1}"]`);
+                if (nextRow) nextRow.focus();
+            } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                if (sIdx === 0) {
+                    const keyHandle = document.querySelector('#matrix-thead th.matrix-key-handle');
+                    if (keyHandle) keyHandle.focus();
+                } else {
+                    const prevRow = document.querySelector(`#matrix-tbody td[data-row-s="${sIdx - 1}"]`);
+                    if (prevRow) prevRow.focus();
+                }
+            } else if (event.key === 'ArrowRight') {
+                event.preventDefault();
+                focusMatrixCell(sIdx, 0);
+            }
+        }
+
+        function handleMatrixTableCopy(event) {
+            const sel = window.getSelection();
+            const active = document.activeElement;
+
+            // Jika fokus di 1 kotak input tanpa seleksi beberapa sel, biarkan copy sel tunggal berjalan normal
+            const touchedInputs = [];
+            if (sel && sel.rangeCount > 0 && !sel.isCollapsed) {
+                document.querySelectorAll('#matrix-tbody input[data-ans-s][data-ans-q]').forEach(inp => {
+                    const td = inp.closest('td');
+                    if (td && sel.containsNode(td, true)) {
+                        touchedInputs.push({
+                            sIdx: parseInt(inp.getAttribute('data-ans-s'), 10),
+                            qIdx: parseInt(inp.getAttribute('data-ans-q'), 10),
+                            val: String(inp.value ?? '')
+                        });
+                    }
+                });
+            }
+
+            if (touchedInputs.length >= 2) {
+                const minS = Math.min(...touchedInputs.map(x => x.sIdx));
+                const maxS = Math.max(...touchedInputs.map(x => x.sIdx));
+                const minQ = Math.min(...touchedInputs.map(x => x.qIdx));
+                const maxQ = Math.max(...touchedInputs.map(x => x.qIdx));
+                const map = new Map(touchedInputs.map(x => [`${x.sIdx}:${x.qIdx}`, x.val]));
+                const grid = [];
+                for (let s = minS; s <= maxS; s++) {
+                    const row = [];
+                    for (let q = minQ; q <= maxQ; q++) {
+                        row.push(map.has(`${s}:${q}`) ? map.get(`${s}:${q}`) : '');
+                    }
+                    grid.push(row);
+                }
+                const tsv = grid.map(r => r.join('\t')).join('\n');
+                event.preventDefault();
+                if (event.clipboardData) {
+                    event.clipboardData.setData('text/plain', tsv);
+                }
+                copiedMatrixGridBuffer = grid;
+                showToast(`Disalin ${touchedInputs.length} jawaban (${grid.length} baris). Tekan Ctrl+V untuk menempel.`);
+                return;
+            }
+
+            // Cek jika user memblok nomor urut beberapa siswa
+            if (sel && sel.rangeCount > 0 && !sel.isCollapsed) {
+                const rowHandles = [];
+                document.querySelectorAll('#matrix-tbody td[data-row-s]').forEach(td => {
+                    if (sel.containsNode(td, true)) {
+                        const sIdx = parseInt(td.getAttribute('data-row-s'), 10);
+                        if (!isNaN(sIdx)) rowHandles.push(sIdx);
+                    }
+                });
+                if (rowHandles.length >= 1 && (!active || active.tagName !== 'INPUT')) {
+                    const grid = [];
+                    rowHandles.forEach(sIdx => {
+                        const vals = buildStudentRowValues(sIdx);
+                        if (vals) grid.push(vals);
+                    });
+                    if (grid.length > 0) {
+                        const tsv = grid.map(r => r.join('\t')).join('\n');
+                        event.preventDefault();
+                        if (event.clipboardData) {
+                            event.clipboardData.setData('text/plain', tsv);
+                        }
+                        copiedMatrixGridBuffer = grid;
+                        showToast(`Disalin ${grid.length} baris jawaban siswa. Tekan Ctrl+V pada siswa tujuan untuk menempel.`);
+                        return;
+                    }
+                }
+            }
+
+            if (active && active.matches('#matrix-tbody input[data-ans-s][data-ans-q]')) {
+                copiedMatrixGridBuffer = [[String(active.value ?? '')]];
+            } else if (active && active.matches('#matrix-thead th.matrix-key-handle')) {
+                event.preventDefault();
+                const total = appState.jumlahSoal || 20;
+                const vals = [];
+                for (let q = 0; q < total; q++) {
+                    const tipe = appState.tipeSoal[q] || 'PG';
+                    vals.push(tipe === 'ESSAY' ? '' : String(appState.kunci[q] ?? ''));
+                }
+                if (event.clipboardData) event.clipboardData.setData('text/plain', vals.join('\t'));
+                copiedMatrixGridBuffer = [vals];
+                showToast(`Baris Kunci Jawaban disalin (${total} soal).`);
+            }
+        }
+
+        function applyKeyGridPaste(startQIdx, grid) {
+            const rowCells = grid[0] || [];
+            const total = appState.jumlahSoal || 20;
+            const preSnap = captureMatrixSnapshot('Paste kunci jawaban');
+            let pastedCount = 0;
+            for (let c = 0; c < rowCells.length; c++) {
+                const targetQ = startQIdx + c;
+                if (targetQ >= total) break;
+                const sanitized = sanitizeKeyRowCell(targetQ, rowCells[c]);
+                if (sanitized !== null) {
+                    appState.kunci[targetQ] = sanitized;
+                    pastedCount++;
+                }
+            }
+            if (pastedCount === 0) return 0;
+            matrixUndoStack.push(preSnap);
+            if (matrixUndoStack.length > MAX_MATRIX_HISTORY) matrixUndoStack.shift();
+            matrixRedoStack = [];
+            updateUndoRedoButtons();
+            autoPersist();
+            refreshDependentAnalysisAndViews(true);
+            if (pastedCount > 1) {
+                showToast(`Berhasil menempel ${pastedCount} kunci jawaban mulai soal No. ${startQIdx + 1}.`);
+            }
+            return pastedCount;
+        }
+
+        function applyStudentGridPaste(startSIdx, startQIdx, grid) {
+            const students = getActiveStudents();
+            const total = appState.jumlahSoal || 20;
+            const preSnap = captureMatrixSnapshot('Paste jawaban siswa');
+            let affectedCells = 0;
+            let affectedRows = 0;
+
+            for (let r = 0; r < grid.length; r++) {
+                const targetS = startSIdx + r;
+                const st = students[targetS];
+                if (!st) break;
+                if (!Array.isArray(st.jawaban)) st.jawaban = [];
+                while (st.jawaban.length < total) {
+                    st.jawaban.push(appState.tipeSoal[st.jawaban.length] === 'ESSAY' ? '0' : '');
+                }
+
+                const cols = grid[r] || [];
+                let rowChanged = false;
+                for (let c = 0; c < cols.length; c++) {
+                    const targetQ = startQIdx + c;
+                    if (targetQ >= total) break;
+                    st.jawaban[targetQ] = sanitizeImportedAnswerCell(targetQ, cols[c]);
+                    affectedCells++;
+                    rowChanged = true;
+                }
+                if (rowChanged) affectedRows++;
+            }
+
+            if (affectedCells === 0) return { affectedCells: 0, affectedRows: 0 };
+
+            matrixUndoStack.push(preSnap);
+            if (matrixUndoStack.length > MAX_MATRIX_HISTORY) matrixUndoStack.shift();
+            matrixRedoStack = [];
+            updateUndoRedoButtons();
+
+            autoPersist();
+            refreshDependentAnalysisAndViews(true);
+
+            if (affectedCells > 1 || affectedRows > 1) {
+                showToast(`Berhasil menempel ${affectedCells} jawaban ke ${affectedRows} baris siswa.`);
+            }
+            return { affectedCells, affectedRows };
+        }
+
+        function handleRowCatcherPaste(event) {
+            event.preventDefault();
+            const target = pendingRowPasteTarget;
+            if (!target || appState.isLocked) return;
+
+            const rawText = event.clipboardData ? event.clipboardData.getData('text/plain') : '';
+            let grid = rawText ? parseClipboardGridText(rawText) : null;
+            if ((!grid || grid.length === 0) && Array.isArray(copiedMatrixGridBuffer) && copiedMatrixGridBuffer.length > 0) {
+                grid = copiedMatrixGridBuffer;
+            }
+            if (!grid || grid.length === 0) return;
+
+            if (target.type === 'key') {
+                pendingRowPasteTarget = null;
+                applyKeyGridPaste(0, grid);
+                setTimeout(() => {
+                    const keyHandle = document.querySelector('#matrix-thead th.matrix-key-handle');
+                    if (keyHandle) keyHandle.focus();
+                }, 0);
+            } else if (target.type === 'student') {
+                pendingRowPasteTarget = null;
+                applyStudentGridPaste(target.sIdx, 0, grid);
+                const nextS = Math.min((getActiveStudents().length || 1) - 1, target.sIdx + grid.length);
+                setTimeout(() => {
+                    const total = appState.jumlahSoal || 20;
+                    matrixSelectAnchor = { sIdx: nextS, qIdx: 0 };
+                    matrixSelectFocus = { sIdx: nextS, qIdx: total - 1 };
+                    renderMatrixBlockSelection();
+                    syncBlockedSelectionToCatcher(currentBlockedRange);
+                }, 0);
+            } else if (target.type === 'range' && target.range) {
+                const r = target.range;
+                let gridToApply = grid;
+                if (grid.length === 1 && r.maxS > r.minS) {
+                    const expanded = [];
+                    for (let s = r.minS; s <= r.maxS; s++) {
+                        expanded.push(grid[0]);
+                    }
+                    gridToApply = expanded;
+                }
+                const applied = applyStudentGridPaste(r.minS, r.minQ, gridToApply);
+                const nextS = Math.min((getActiveStudents().length || 1) - 1, r.minS + Math.max(1, applied.affectedRows || gridToApply.length));
+                const nextEndQ = Math.min((appState.jumlahSoal || 20) - 1, r.minQ + Math.max(0, (gridToApply[0]?.length || 1) - 1));
+                setTimeout(() => {
+                    matrixSelectAnchor = { sIdx: nextS, qIdx: r.minQ };
+                    matrixSelectFocus = { sIdx: nextS, qIdx: Math.max(r.maxQ, nextEndQ) };
+                    renderMatrixBlockSelection();
+                    syncBlockedSelectionToCatcher(currentBlockedRange);
+                }, 0);
+            }
+        }
+
+        function handleKeyRowPaste(event, startQIdx) {
+            if (appState.isLocked) {
+                event.preventDefault();
+                return;
+            }
+            const rawText = event.clipboardData ? event.clipboardData.getData('text/plain') : '';
+            let grid = rawText ? parseClipboardGridText(rawText) : null;
+            if ((!grid || grid.length === 0) && Array.isArray(copiedMatrixGridBuffer) && copiedMatrixGridBuffer.length > 0) {
+                grid = copiedMatrixGridBuffer;
+            }
+            if (!grid || grid.length === 0) return;
+
+            event.preventDefault();
+            const total = appState.jumlahSoal || 20;
+            applyKeyGridPaste(startQIdx, grid);
+            const rowCells = grid[0] || [];
+            const nextQ = rowCells.length === 1 ? startQIdx + 1 : startQIdx;
+            if (nextQ < total) {
+                setTimeout(() => focusNextKeyInput(nextQ - 1), 0);
+            }
+        }
+
+        function handleMatrixCellPaste(event, startSIdx, startQIdx) {
+            if (appState.isLocked) {
+                event.preventDefault();
+                return;
+            }
+            const rawText = event.clipboardData ? event.clipboardData.getData('text/plain') : '';
+            let grid = rawText ? parseClipboardGridText(rawText) : null;
+            if ((!grid || grid.length === 0) && Array.isArray(copiedMatrixGridBuffer) && copiedMatrixGridBuffer.length > 0) {
+                grid = copiedMatrixGridBuffer;
+            }
+            if (!grid || grid.length === 0) return;
+
+            event.preventDefault();
+            const students = getActiveStudents();
+            const total = appState.jumlahSoal || 20;
+            const res = applyStudentGridPaste(startSIdx, startQIdx, grid);
+            if (res.affectedCells === 0) return;
+
+            const isSingleCell = grid.length === 1 && (grid[0]?.length || 0) === 1;
+            setTimeout(() => {
+                if (isSingleCell) {
+                    if (startQIdx + 1 < total) {
+                        focusMatrixCell(startSIdx, startQIdx + 1);
+                    } else if (startSIdx + 1 < students.length) {
+                        focusMatrixCell(startSIdx + 1, 0);
+                    }
+                } else {
+                    const nextS = Math.min(students.length - 1, startSIdx + grid.length);
+                    focusMatrixCell(nextS, startQIdx);
+                }
+            }, 0);
+        }
+
         function cycleQuestionType(qIdx) {
             if (appState.isLocked) return;
+            pushMatrixUndoSnapshot('Ubah tipe soal');
             const order = ['PG', 'PGK', 'ESSAY'];
             const cur = appState.tipeSoal[qIdx] || 'PG';
             const next = order[(order.indexOf(cur) + 1) % order.length];
@@ -2727,54 +3931,6 @@
             recalculateAll();
         }
 
-        function updateKunciPg(qIdx, val) {
-            if (appState.isLocked) return;
-            appState.kunci[qIdx] = val;
-            autoPersist();
-            recalculateAll();
-        }
-
-        function toggleKunciPgk(qIdx, opt) {
-            if (appState.isLocked) return;
-            let cur = String(appState.kunci[qIdx] || '').split('').filter(c => OPTIONS_MTS.includes(c));
-            if (cur.includes(opt)) {
-                if (cur.length > 1) cur = cur.filter(c => c !== opt);
-            } else {
-                if (cur.length >= 2) cur.shift();
-                cur.push(opt);
-            }
-            appState.kunci[qIdx] = cur.sort().join('');
-            autoPersist();
-            recalculateAll();
-        }
-
-        function updateStudentPg(sIdx, qIdx, val) {
-            if (appState.isLocked) return;
-            const students = getActiveStudents();
-            if (!students[sIdx]) return;
-            students[sIdx].jawaban[qIdx] = val;
-            autoPersist();
-            refreshDependentAnalysisAndViews(false);
-            refreshStudentMatrixRowInPlace(sIdx, qIdx);
-        }
-
-        function toggleStudentPgk(sIdx, qIdx, opt) {
-            if (appState.isLocked) return;
-            const students = getActiveStudents();
-            if (!students[sIdx]) return;
-            let cur = String(students[sIdx].jawaban[qIdx] || '').split('').filter(c => OPTIONS_MTS.includes(c));
-            if (cur.includes(opt)) {
-                cur = cur.filter(c => c !== opt);
-            } else {
-                if (cur.length >= 2) cur.shift();
-                cur.push(opt);
-            }
-            students[sIdx].jawaban[qIdx] = cur.sort().join('');
-            autoPersist();
-            refreshDependentAnalysisAndViews(false);
-            refreshStudentMatrixRowInPlace(sIdx, qIdx);
-        }
-
         function updateStudentEssayScore(sIdx, qIdx, val, inputEl = null) {
             if (appState.isLocked) return;
             const students = getActiveStudents();
@@ -2783,7 +3939,11 @@
             let num = parseFloat(val);
             if (isNaN(num) || num < 0) num = 0;
             if (num > maxEssay) num = maxEssay;
-            students[sIdx].jawaban[qIdx] = String(num);
+            const strNum = String(num);
+            if (String(students[sIdx].jawaban[qIdx] ?? '') !== strNum) {
+                pushMatrixUndoSnapshot('Ubah skor Essay');
+            }
+            students[sIdx].jawaban[qIdx] = strNum;
             if (inputEl) inputEl.value = num;
             autoPersist();
             refreshDependentAnalysisAndViews(false);
@@ -2873,8 +4033,7 @@
 
             const cleaned = val.toUpperCase().replace(/[^A-D]/g, '');
             if (tipe === 'PGK') {
-                const unique = Array.from(new Set(cleaned.split(''))).slice(0, 2).sort().join('');
-                return unique;
+                return cleaned.split('').slice(0, 2).sort().join('');
             }
             return cleaned.charAt(0) || '';
         }
@@ -2884,6 +4043,7 @@
                 showToast('Data Excel kosong atau tidak terbaca.');
                 return;
             }
+            pushMatrixUndoSnapshot('Impor jawaban Excel');
 
             const total = appState.jumlahSoal || 20;
             const students = getActiveStudents();
@@ -3040,11 +4200,21 @@
             }
 
             if (tipe === 'PGK') {
-                const ansChars = Array.from(new Set(String(rawAns || '').split('').filter(c => OPTIONS_MTS.includes(c))));
-                const keyChars = Array.from(new Set(kunci.split('').filter(c => OPTIONS_MTS.includes(c))));
+                const ansChars = String(rawAns || '').toUpperCase().split('').filter(c => OPTIONS_MTS.includes(c)).slice(0, 2);
+                const keyChars = String(kunci || '').toUpperCase().split('').filter(c => OPTIONS_MTS.includes(c)).slice(0, 2);
                 const targetLen = keyChars.length || 2;
-                const matchCount = ansChars.filter(c => keyChars.includes(c)).length;
-                const wrongCount = ansChars.filter(c => !keyChars.includes(c)).length;
+                const remainingKey = [...keyChars];
+                let matchCount = 0;
+                let wrongCount = 0;
+                ansChars.forEach(c => {
+                    const idx = remainingKey.indexOf(c);
+                    if (idx !== -1) {
+                        matchCount++;
+                        remainingKey.splice(idx, 1);
+                    } else {
+                        wrongCount++;
+                    }
+                });
 
                 if (keyChars.length > 0 && ansChars.length === targetLen && matchCount === targetLen && wrongCount === 0) {
                     return { earned: bPgk, max: bPgk, ratio: 1, status: 'B', isFull: true };
